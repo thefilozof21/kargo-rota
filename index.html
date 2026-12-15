@@ -7,86 +7,185 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Kargo Rota</title>
+  <link rel="manifest" href="manifest.json">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232563eb'/><text x='50' y='68' font-size='56' text-anchor='middle'>📦</text></svg>">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100%; width: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; background: #0f172a; }
+    html, body { height: 100%; width: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; background: #0f172a; color: #0f172a; }
 
     #harita { width: 100%; height: 100vh; height: 100dvh; z-index: 1; }
 
     /* Üst Kontrol Çubuğu */
     .ust-bar {
       position: fixed;
-      top: 12px;
-      left: 12px;
-      right: 12px;
+      top: 10px;
+      left: 10px;
+      right: 10px;
       z-index: 1000;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       background: rgba(15, 23, 42, 0.94);
-      padding: 8px 10px;
+      padding: 7px 10px;
       border-radius: 14px;
       box-shadow: 0 6px 20px rgba(0,0,0,0.28);
       backdrop-filter: blur(8px);
     }
-
-    .logo {
-      color: #fff;
-      font-weight: 700;
-      font-size: 15px;
-      white-space: nowrap;
-      padding-left: 4px;
-    }
-
-    .harita-secici {
-      display: flex;
-      background: rgba(255,255,255,0.12);
-      border-radius: 10px;
-      padding: 3px;
-      gap: 3px;
-    }
-
+    .logo { color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; padding-left: 2px; }
+    .harita-secici { display: flex; background: rgba(255,255,255,0.12); border-radius: 10px; padding: 3px; gap: 3px; }
     .harita-btn {
-      border: none;
-      background: transparent;
-      color: #cbd5e1;
-      font-size: 13px;
-      font-weight: 600;
-      padding: 7px 11px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.15s ease;
+      border: none; background: transparent; color: #cbd5e1;
+      font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 8px; cursor: pointer;
     }
+    .harita-btn.aktif { background: #2563eb; color: #fff; }
 
-    .harita-btn.aktif {
-      background: #2563eb;
-      color: #ffffff;
-      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
-    }
-
-    /* Konum Bul Butonu */
-    .konum-btn {
+    /* Pin Taşıma / Konum Seçme Üst Uyarı Şeridi */
+    .mod-banner {
       position: fixed;
-      bottom: 24px;
-      right: 16px;
-      z-index: 1000;
-      background: #2563eb;
+      top: 66px;
+      left: 10px;
+      right: 10px;
+      z-index: 1050;
+      background: #ea580c;
       color: #fff;
+      padding: 10px 12px;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(234, 88, 12, 0.45);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mod-banner.aktif { display: flex; }
+    .mod-banner-yazi { font-size: 13px; font-weight: 600; line-height: 1.35; }
+    .mod-banner-btnler { display: flex; gap: 8px; }
+    .mod-banner-btnler button {
+      flex: 1; border: none; border-radius: 8px; padding: 9px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn-kaydet-mod { background: #16a34a; color: #fff; }
+    .btn-iptal-mod { background: rgba(255,255,255,0.22); color: #fff; }
+
+    /* Alt Aksiyon Çubuğu */
+    .alt-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 10px;
+      right: 10px;
+      z-index: 1000;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.95);
+      padding: 7px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .alt-btn {
       border: none;
-      border-radius: 50px;
-      padding: 13px 18px;
-      font-size: 15px;
-      font-weight: 700;
+      background: rgba(255,255,255,0.1);
+      color: #f8fafc;
+      border-radius: 11px;
+      padding: 9px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      position: relative;
+    }
+    .alt-btn:active { transform: scale(0.96); background: rgba(255,255,255,0.2); }
+    .alt-btn.ana { background: #2563eb; color: #fff; }
+    .alt-btn-ikon { font-size: 16px; line-height: 1; }
+    .sayac-rozet {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 99px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+    .sayac-rozet.goster { display: flex; }
+
+    /* Harita Zoom Butonlarının Konumu */
+    .leaflet-bottom.leaflet-left { bottom: 86px; left: 8px; }
+
+    /* Özel Numaralı Pin Tasarımı */
+    .pin-kutu {
+      width: 30px;
+      height: 30px;
+      border-radius: 50% 50% 50% 0;
+      background: #2563eb;
+      transform: rotate(-45deg);
       display: flex;
       align-items: center;
-      gap: 8px;
-      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.45);
-      cursor: pointer;
+      justify-content: center;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.4);
     }
-    .konum-btn:active { transform: scale(0.96); }
+    .pin-kutu span {
+      transform: rotate(45deg);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 12px;
+      line-height: 1;
+    }
+    .pin-kutu.yaklasik { background: #d97706; }
+    .pin-kutu.duzeltildi { background: #16a34a; }
+    .pin-kutu.tasima {
+      background: #ea580c;
+      width: 38px;
+      height: 38px;
+      border-width: 3px;
+      box-shadow: 0 0 0 6px rgba(234, 88, 12, 0.35);
+    }
+
+    /* Popup Tasarımı */
+    .popup-kutu { min-width: 225px; max-width: 260px; font-family: inherit; }
+    .popup-ust { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .popup-no {
+      background: #2563eb; color: #fff; font-weight: 800; font-size: 12px;
+      padding: 2px 7px; border-radius: 6px;
+    }
+    .popup-baslik { font-weight: 700; font-size: 14px; color: #0f172a; line-height: 1.25; }
+    .popup-adres { font-size: 12px; color: #334155; margin-bottom: 5px; line-height: 1.35; }
+    .popup-not {
+      font-size: 12px; background: #fef3c7; color: #92400e;
+      padding: 5px 7px; border-radius: 6px; margin-bottom: 6px; font-weight: 600;
+    }
+    .popup-uyari { font-size: 11px; color: #b45309; margin-bottom: 6px; font-weight: 600; }
+    .popup-onay { font-size: 11px; color: #15803d; margin-bottom: 6px; font-weight: 600; }
+    .popup-satir { display: flex; gap: 5px; margin-top: 6px; }
+    .p-btn {
+      flex: 1;
+      text-align: center;
+      padding: 8px 6px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 12px;
+      color: #ffffff !important;
+      border: none;
+      cursor: pointer;
+      display: inline-block;
+    }
+    .p-google { background: #16a34a; }
+    .p-yandex { background: #dc2626; }
+    .p-ara { background: #0284c7; }
+    .p-wp { background: #22c55e; }
+    .p-tasi { background: #ea580c; }
+    .p-duzenle { background: #475569; }
+    .p-sil { background: #ef4444; flex: 0.6; }
 
     /* Bilgilendirme Balonu */
     .bildirim {
@@ -94,14 +193,14 @@
       bottom: 84px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 1100;
-      background: rgba(15, 23, 42, 0.92);
+      z-index: 2500;
+      background: rgba(15, 23, 42, 0.94);
       color: #fff;
       padding: 10px 16px;
       border-radius: 10px;
       font-size: 13px;
       font-weight: 500;
-      max-width: 90%;
+      max-width: 92%;
       text-align: center;
       opacity: 0;
       pointer-events: none;
@@ -109,30 +208,129 @@
     }
     .bildirim.goster { opacity: 1; }
 
-    /* Harita İçi Yol Tarifi Kutusu */
-    .popup-kutu { min-width: 195px; font-family: inherit; }
-    .popup-baslik { font-weight: 700; font-size: 14px; color: #0f172a; margin-bottom: 4px; }
-    .popup-koord { font-size: 11px; color: #64748b; margin-bottom: 10px; }
-    .nav-btn {
-      display: block;
-      width: 100%;
-      text-align: center;
-      padding: 9px 10px;
-      border-radius: 8px;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 13px;
-      color: #ffffff !important;
-      margin-top: 6px;
+    /* Modallar ve Alt Çekmece */
+    .arka-plan {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      z-index: 2000;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
     }
-    .nav-google { background: #16a34a; }
-    .nav-yandex { background: #dc2626; }
+    .arka-plan.acik { display: flex; }
+    .panel {
+      background: #ffffff;
+      width: 100%;
+      max-width: 520px;
+      max-height: 86vh;
+      border-radius: 20px 20px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -8px 30px rgba(0,0,0,0.3);
+    }
+    .panel-baslik {
+      padding: 14px 16px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+    }
+    .panel-baslik h3 { font-size: 16px; font-weight: 700; color: #0f172a; }
+    .kapat-btn {
+      border: none; background: #e2e8f0; color: #334155;
+      width: 32px; height: 32px; border-radius: 50%; font-size: 18px; font-weight: 700; cursor: pointer;
+    }
+    .panel-govde { padding: 14px 16px; overflow-y: auto; flex: 1; }
 
-    .leaflet-bottom.leaflet-left { bottom: 20px; left: 8px; }
+    /* Form Elemanları */
+    .form-grup { margin-bottom: 11px; }
+    .form-grup label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+    .form-grup input, .form-grup select, .form-grup textarea {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+      color: #0f172a;
+    }
+    .form-grup input:focus, .form-grup select:focus, .form-grup textarea:focus {
+      outline: none; border-color: #2563eb;
+    }
+    .satir-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .bolge-satir { display: flex; gap: 6px; }
+    .bolge-satir input { flex: 1; }
+    .mini-btn {
+      border: none; background: #e0f2fe; color: #0369a1; font-weight: 700;
+      font-size: 12px; padding: 0 10px; border-radius: 10px; white-space: nowrap; cursor: pointer;
+    }
+    .ana-btn {
+      width: 100%; border: none; background: #2563eb; color: #fff;
+      padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 4px;
+    }
+    .ikincil-btn {
+      width: 100%; border: 1.5px solid #cbd5e1; background: #f8fafc; color: #334155;
+      padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 8px;
+    }
+    .tehlike-btn {
+      border: none; background: #fee2e2; color: #b91c1c;
+      padding: 7px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Liste Filtreleri ve Kartları */
+    .filtre-bar { display: flex; gap: 6px; margin-bottom: 12px; }
+    .filtre-btn {
+      flex: 1; border: 1.5px solid #e2e8f0; background: #fff; color: #475569;
+      padding: 8px 4px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .filtre-btn.aktif { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .durak-kart {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+    .durak-kart.konumsuz { border-color: #fca5a5; background: #fef2f2; }
+    .kart-ust { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .kart-baslik { font-size: 14px; font-weight: 700; color: #0f172a; }
+    .kart-adres { font-size: 12px; color: #475569; margin-top: 3px; line-height: 1.35; }
+    .kart-rozet {
+      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; white-space: nowrap;
+    }
+    .rozet-ok { background: #dcfce7; color: #166534; }
+    .rozet-yaklasik { background: #fef3c7; color: #92400e; }
+    .rozet-yok { background: #fee2e2; color: #b91c1c; }
+    .kart-aksiyon { display: flex; gap: 6px; margin-top: 8px; }
+    .kart-aksiyon button {
+      flex: 1; border: none; padding: 7px 6px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .bos-liste { text-align: center; padding: 28px 12px; color: #64748b; font-size: 13px; line-height: 1.5; }
+
+    /* Excel İlerleme Çubuğu */
+    .ilerleme-kutu { display: none; padding: 12px 0; }
+    .ilerleme-kutu.aktif { display: block; }
+    .cubuk-dis { width: 100%; height: 12px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin: 10px 0; }
+    .cubuk-ic { height: 100%; width: 0%; background: #2563eb; transition: width 0.25s ease; }
+    .ilerleme-detay { font-size: 13px; color: #334155; font-weight: 600; text-align: center; }
+    .onizleme-kutu {
+      background: #f1f5f9; border-radius: 10px; padding: 8px 10px;
+      font-size: 12px; color: #475569; margin-bottom: 12px; line-height: 1.4;
+    }
+    .bilgi-etiket {
+      background: #dcfce7; color: #166534; padding: 8px 10px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; margin-bottom: 10px; display: none;
+    }
   </style>
 </head>
 <body>
 
+  <!-- Üst Bar -->
   <div class="ust-bar">
     <div class="logo">📦 Kargo Rota</div>
     <div class="harita-secici">
@@ -142,69 +340,291 @@
     </div>
   </div>
 
+  <!-- Pin Taşıma / Konum İşaretleme Uyarı Bandı -->
+  <div class="mod-banner" id="mod-banner">
+    <div class="mod-banner-yazi" id="mod-banner-yazi">📍 Pini parmağınla sürükle veya haritada doğru binaya dokun</div>
+    <div class="mod-banner-btnler">
+      <button class="btn-kaydet-mod" onclick="pinTasiKaydet()">✅ Konumu Kaydet</button>
+      <button class="btn-iptal-mod" onclick="pinTasiIptal()">İptal</button>
+    </div>
+  </div>
+
+  <!-- Harita -->
   <div id="harita"></div>
 
-  <button class="konum-btn" onclick="konumumuBul()">📍 Konumum</button>
+  <!-- Alt Ana Menü -->
+  <div class="alt-bar">
+    <button class="alt-btn" onclick="excelDosyaSecAc()">
+      <span class="alt-btn-ikon">📊</span>
+      <span>Excel</span>
+    </button>
+    <button class="alt-btn" onclick="elleEkleAc()">
+      <span class="alt-btn-ikon">➕</span>
+      <span>Ekle</span>
+    </button>
+    <button class="alt-btn" onclick="listeAc()">
+      <span class="sayac-rozet" id="liste-sayac">0</span>
+      <span class="alt-btn-ikon">📋</span>
+      <span>Liste</span>
+    </button>
+    <button class="alt-btn ana" onclick="konumumuBul()">
+      <span class="alt-btn-ikon">📍</span>
+      <span>Konum</span>
+    </button>
+  </div>
+
+  <input type="file" id="excel-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="excelSecildi(event)">
+
   <div class="bildirim" id="bildirim"></div>
 
+  <!-- MODAL 1: Elle Adres Ekle / Düzenle -->
+  <div class="arka-plan" id="modal-elle">
+    <div class="panel">
+      <div class="panel-baslik">
+        <h3 id="elle-baslik">Yeni Kargo Ekle</h3>
+        <button class="kapat-btn" onclick="modalKapat('modal-elle')">×</button>
+      </div>
+      <div class="panel-govde">
+        <input type="hidden" id="elle-id">
+        <input type="hidden" id="elle-lat">
+        <input type="hidden" id="elle-lng">
+        <div class="bilgi-etiket" id="elle-konum-bilgi"></div>
+
+        <div class="form-grup">
+          <label>Müşteri Adı / Firma</label>
+          <input type="text" id="elle-ad" placeholder="Örn: Ahmet Yılmaz">
+        </div>
+        <div class="satir-iki">
+          <div class="form-grup">
+            <label>Mahalle</label>
+            <input type="text" id="elle-mahalle" placeholder="Örn: İstiklal Mah.">
+          </div>
+          <div class="form-grup">
+            <label>Telefon</label>
+            <input type="tel" id="elle-tel" placeholder="05xx xxx xx xx">
+          </div>
+        </div>
+        <div class="form-grup">
+          <label>Açık Adres (Cadde, Sokak, No)</label>
+          <textarea id="elle-adres" rows="2" placeholder="Örn: Atatürk Cad. 1205 Sk. No:8 Kat:2"></textarea>
+        </div>
+        <div class="form-grup">
+          <label>İlçe / İl (Haritada doğru bulması için)</label>
+          <div class="bolge-satir">
+            <input type="text" id="elle-bolge" placeholder="Örn: Seyhan, Adana">
+            <button type="button" class="mini-btn" onclick="bolgeKonumdanAl('elle-bolge')">📍 Konumdan Al</button>
+          </div>
+        </div>
+        <div class="form-grup">
+          <label>Not / Tahsilat / Takip No</label>
+          <input type="text" id="elle-not" placeholder="Örn: Kapıda ödeme 350 TL, arka giriş">
+        </div>
+
+        <button class="ana-btn" id="elle-kaydet-btn" onclick="elleKaydet()">Kaydet ve Haritada Göster</button>
+        <button class="ikincil-btn" onclick="haritadanNoktaSecerekEkle()">📍 Adres Aratma, Haritadan Nokta Seç</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Excel Sütun Eşleştirme ve Yükleme -->
+  <div class="arka-plan" id="modal-excel">
+    <div class="panel">
+      <div class="panel-baslik">
+        <h3>Excel / CSV Aktarımı</h3>
+        <button class="kapat-btn" onclick="excelModalKapat()">×</button>
+      </div>
+      <div class="panel-govde">
+        <div id="excel-ayar-bolumu">
+          <div class="onizleme-kutu" id="excel-ozet"></div>
+
+          <div class="form-grup">
+            <label>Açık Adres Sütunu (Zorunlu) *</label>
+            <select id="esle-adres"></select>
+          </div>
+          <div class="satir-iki">
+            <div class="form-grup">
+              <label>Mahalle Sütunu</label>
+              <select id="esle-mahalle"></select>
+            </div>
+            <div class="form-grup">
+              <label>Müşteri Adı Sütunu</label>
+              <select id="esle-ad"></select>
+            </div>
+          </div>
+          <div class="satir-iki">
+            <div class="form-grup">
+              <label>Telefon Sütunu</label>
+              <select id="esle-tel"></select>
+            </div>
+            <div class="form-grup">
+              <label>Not / Tutar / Takip No</label>
+              <select id="esle-not"></select>
+            </div>
+          </div>
+          <div class="form-grup">
+            <label>Varsayılan İlçe / İl (Excel'de yazmıyorsa)</label>
+            <div class="bolge-satir">
+              <input type="text" id="excel-bolge" placeholder="Örn: Seyhan, Adana">
+              <button type="button" class="mini-btn" onclick="bolgeKonumdanAl('excel-bolge')">📍 Konumdan Al</button>
+            </div>
+          </div>
+          <div class="form-grup">
+            <label>Yükleme Şekli</label>
+            <select id="excel-mod">
+              <option value="ekle">Mevcut listenin üzerine ekle</option>
+              <option value="degistir">Eski listeyi temizle, bunu yükle</option>
+            </select>
+          </div>
+
+          <button class="ana-btn" onclick="excelIceAktarBaslat()">Adresleri Haritada Bul ve Yükle</button>
+        </div>
+
+        <div class="ilerleme-kutu" id="excel-ilerleme">
+          <div class="ilerleme-detay" id="ilerleme-metin">Hazırlanıyor...</div>
+          <div class="cubuk-dis"><div class="cubuk-ic" id="ilerleme-cubuk"></div></div>
+          <div style="font-size:12px; color:#64748b; text-align:center; margin-bottom:12px;">
+            Ücretsiz harita servisi saniyede 1 adres işler. Ekranı kapatmadan bekleyin.
+          </div>
+          <button class="ikincil-btn" onclick="excelAktarimiDurdur()">⏹️ Durdur (Bulunanları Koru)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Kargo Listesi Çekmecesi -->
+  <div class="arka-plan" id="modal-liste">
+    <div class="panel">
+      <div class="panel-baslik">
+        <h3 id="liste-baslik">Kargo Listesi (0)</h3>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="tehlike-btn" onclick="tumunuSil()">Temizle</button>
+          <button class="kapat-btn" onclick="modalKapat('modal-liste')">×</button>
+        </div>
+      </div>
+      <div class="panel-govde">
+        <div class="filtre-bar">
+          <button class="filtre-btn aktif" id="filtre-tumu" onclick="listeFiltreDegistir('tumu')">Tümü</button>
+          <button class="filtre-btn" id="filtre-haritada" onclick="listeFiltreDegistir('haritada')">Haritada</button>
+          <button class="filtre-btn" id="filtre-konumsuz" onclick="listeFiltreDegistir('konumsuz')">Konumsuz</button>
+        </div>
+        <div id="liste-icerik"></div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script>
-    // Haritayı başlat (Türkiye görünümü)
+    // --- VERİ VE DURUM ---
+    const VERI_ANAHTARI = 'kargo_rota_duraklar_v1';
+    const AYAR_ANAHTARI = 'kargo_rota_ayarlar_v1';
+
+    let duraklar = [];
+    let ayarlar = { katman: 'sokak', varsayilanBolge: '' };
+    let aktifFiltre = 'tumu';
+    let tasimaModu = null; // { id, marker, yeniDurakIcin: boolean }
+    let excelSatirlari = [];
+    let excelBasliklari = [];
+    let aktarimCalisiyor = false;
+    let aktarimIptal = false;
+
+    // --- HARİTA BAŞLATMA ---
     const harita = L.map('harita', { zoomControl: false }).setView([39.0, 35.24], 6);
     L.control.zoom({ position: 'bottomleft' }).addTo(harita);
 
-    // 3 Ücretsiz Harita Katmanı
     const katmanlar = {
       sokak: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '© OpenStreetMap'
+        maxZoom: 19, attribution: '© OpenStreetMap'
       }),
       uydu: L.layerGroup([
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-          maxZoom: 19,
-          attribution: '© Esri'
+          maxZoom: 19, attribution: '© Esri'
         }),
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
           maxZoom: 19
         })
       ]),
       sade: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        subdomains: 'abcd',
-        maxZoom: 20,
-        attribution: '© CARTO'
+        subdomains: 'abcd', maxZoom: 20, attribution: '© CARTO'
       })
     };
 
     let aktifKatman = katmanlar.sokak;
     aktifKatman.addTo(harita);
 
-    // Harita görünümü değiştirme
-    function katmanDegistir(tip) {
-      harita.removeLayer(aktifKatman);
-      aktifKatman = katmanlar[tip];
-      aktifKatman.addTo(harita);
-
-      document.querySelectorAll('.harita-btn').forEach(b => b.classList.remove('aktif'));
-      document.getElementById('btn-' + tip).classList.add('aktif');
-    }
-
-    // Ekranda kısa bilgi mesajı gösterme
-    let bildirimZamanlayici;
-    function mesajGoster(metin) {
-      const kutu = document.getElementById('bildirim');
-      kutu.textContent = metin;
-      kutu.classList.add('goster');
-      clearTimeout(bildirimZamanlayici);
-      bildirimZamanlayici = setTimeout(() => kutu.classList.remove('goster'), 3000);
-    }
-
-    // GPS ile mevcut konumu bulma
+    const durakKatmani = L.layerGroup().addTo(harita);
+    let geciciTikPini = null;
     let konumNoktasi = null;
     let konumDairesi = null;
 
+    // --- YARDIMCI FONKSİYONLAR ---
+    function esc(metin) {
+      return String(metin || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    let bildirimZaman;
+    function mesajGoster(metin, sure = 3200) {
+      const kutu = document.getElementById('bildirim');
+      kutu.textContent = metin;
+      kutu.classList.add('goster');
+      clearTimeout(bildirimZaman);
+      bildirimZaman = setTimeout(() => kutu.classList.remove('goster'), sure);
+    }
+
+    function bekle(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    function temizleTel(tel) {
+      return String(tel || '').replace(/[^\d+]/g, '');
+    }
+
+    function whatsappLink(tel) {
+      let rakam = String(tel || '').replace(/\D/g, '');
+      if (rakam.length === 10 && rakam.startsWith('5')) rakam = '90' + rakam;
+      else if (rakam.length === 11 && rakam.startsWith('05')) rakam = '9' + rakam;
+      if (rakam.length < 10) return '';
+      const mesaj = encodeURIComponent('Merhaba, kargonuz dağıtıma çıkmıştır. Müsaitlik durumunuzu veya konumunuzu paylaşabilir misiniz?');
+      return `https://wa.me/${rakam}?text=${mesaj}`;
+    }
+
+    function kaydetVeri() {
+      try {
+        localStorage.setItem(VERI_ANAHTARI, JSON.stringify(duraklar));
+        localStorage.setItem(AYAR_ANAHTARI, JSON.stringify(ayarlar));
+      } catch (e) {
+        mesajGoster('Telefon hafızasına kayıt yapılamadı.');
+      }
+    }
+
+    function yukleVeri() {
+      try {
+        const d = localStorage.getItem(VERI_ANAHTARI);
+        if (d) duraklar = JSON.parse(d);
+        const a = localStorage.getItem(AYAR_ANAHTARI);
+        if (a) ayarlar = { ...ayarlar, ...JSON.parse(a) };
+      } catch (e) { duraklar = []; }
+      if (ayarlar.katman && katmanlar[ayarlar.katman]) katmanDegistir(ayarlar.katman, false);
+      haritayiGuncelle();
+      const konumlular = duraklar.filter(x => x.lat && x.lng);
+      if (konumlular.length > 0) {
+        harita.fitBounds(konumlular.map(x => [x.lat, x.lng]), { padding: [55, 55], maxZoom: 16 });
+      }
+    }
+
+    function katmanDegistir(tip, kaydet = true) {
+      harita.removeLayer(aktifKatman);
+      aktifKatman = katmanlar[tip];
+      aktifKatman.addTo(harita);
+      document.querySelectorAll('.harita-btn').forEach(b => b.classList.remove('aktif'));
+      document.getElementById('btn-' + tip).classList.add('aktif');
+      if (kaydet) { ayarlar.katman = tip; kaydetVeri(); }
+    }
+
+    // --- GPS KONUM ---
     function konumumuBul() {
       if (!navigator.geolocation) {
-        mesajGoster('Telefon tarayıcısı konum özelliğini desteklemiyor.');
+        mesajGoster('Tarayıcı konum özelliğini desteklemiyor.');
         return;
       }
       mesajGoster('Konumunuz aranıyor...');
@@ -212,60 +632,678 @@
         (pos) => {
           const lat = pos.coords.latitude;
           const lng = pos.coords.longitude;
-          const hataPayi = pos.coords.accuracy;
-
           if (konumNoktasi) harita.removeLayer(konumNoktasi);
           if (konumDairesi) harita.removeLayer(konumDairesi);
 
           konumDairesi = L.circle([lat, lng], {
-            radius: Math.min(hataPayi, 120),
-            color: '#2563eb',
-            fillColor: '#3b82f6',
-            fillOpacity: 0.15,
-            weight: 1
+            radius: Math.min(pos.coords.accuracy, 120),
+            color: '#2563eb', fillColor: '#3b82f6', fillOpacity: 0.15, weight: 1
           }).addTo(harita);
 
           konumNoktasi = L.circleMarker([lat, lng], {
-            radius: 8,
-            color: '#ffffff',
-            weight: 3,
-            fillColor: '#2563eb',
-            fillOpacity: 1
+            radius: 8, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1
           }).addTo(harita).bindPopup('<b>Şu an buradasınız</b>');
 
-          harita.setView([lat, lng], 17);
+          harita.setView([lat, lng], 16);
           mesajGoster('Konumunuz bulundu.');
         },
         (hata) => {
-          if (hata.code === 1) {
-            mesajGoster('Konum izni verilmedi. Tarayıcıdan konum iznini açın.');
-          } else {
-            mesajGoster('Konum alınamadı. Telefonun GPS/Konum ayarını kontrol edin.');
-          }
+          mesajGoster(hata.code === 1 ? 'Konum izni verilmedi.' : 'Konum alınamadı, GPS açık mı kontrol edin.');
         },
         { enableHighAccuracy: true, timeout: 12000, maximumAge: 10000 }
       );
     }
 
-    // Test özelliği: Haritada bir yere dokununca Google / Yandex yol tarifi açma
-    let testPini = null;
+    function bolgeKonumdanAl(inputId) {
+      if (!navigator.geolocation) { mesajGoster('Konum desteklenmiyor.'); return; }
+      mesajGoster('İlçe / İl tespit ediliyor...');
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        try {
+          const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&accept-language=tr`;
+          const res = await fetch(url);
+          const veri = await res.json();
+          const a = veri.address || {};
+          const ilce = a.town || a.city_district || a.county || a.suburb || '';
+          const il = a.province || a.city || a.state || '';
+          const sonuc = [ilce, il].filter(Boolean).join(', ');
+          if (sonuc) {
+            document.getElementById(inputId).value = sonuc;
+            ayarlar.varsayilanBolge = sonuc;
+            kaydetVeri();
+            mesajGoster('Bölge alındı: ' + sonuc);
+          } else {
+            mesajGoster('Bölge adı okunamadı, elle yazabilirsiniz.');
+          }
+        } catch (e) {
+          mesajGoster('Bölge alınamadı, elle yazabilirsiniz.');
+        }
+      }, () => mesajGoster('Konum izni gerekli.'));
+    }
+
+    // --- PIN ÇİZİMİ VE POPUP ---
+    function pinIkonu(numara, durak, tasima = false) {
+      let sinif = 'pin-kutu';
+      if (tasima) sinif += ' tasima';
+      else if (durak.duzeltildi) sinif += ' duzeltildi';
+      else if (durak.yaklasik) sinif += ' yaklasik';
+
+      const boyut = tasima ? 38 : 30;
+      return L.divIcon({
+        className: '',
+        html: `<div class="${sinif}"><span>${numara}</span></div>`,
+        iconSize: [boyut, boyut],
+        iconAnchor: [boyut / 2, boyut],
+        popupAnchor: [0, -boyut]
+      });
+    }
+
+    function popupIcerigi(d, siraNo) {
+      const baslik = esc(d.ad || d.mahalle || 'Kargo Durağı');
+      const tamAdres = esc([d.mahalle, d.adres].filter(Boolean).join(' - ') || 'Adres girilmedi');
+      const telTemiz = temizleTel(d.telefon);
+      const wp = whatsappLink(d.telefon);
+
+      let durumHtml = '';
+      if (d.duzeltildi) durumHtml = '<div class="popup-onay">✅ Konum elle düzeltildi</div>';
+      else if (d.yaklasik) durumHtml = '<div class="popup-uyari">⚠️ Yaklaşık konum (Taşı ile düzeltebilirsiniz)</div>';
+
+      let iletisimHtml = '';
+      if (telTemiz) {
+        iletisimHtml = `
+          <div class="popup-satir">
+            <a class="p-btn p-ara" href="tel:${esc(telTemiz)}">📞 Ara</a>
+            ${wp ? `<a class="p-btn p-wp" target="_blank" href="${wp}">💬 WhatsApp</a>` : ''}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="popup-kutu">
+          <div class="popup-ust">
+            <span class="popup-no">#${siraNo}</span>
+            <div class="popup-baslik">${baslik}</div>
+          </div>
+          <div class="popup-adres">${tamAdres}</div>
+          ${d.not ? `<div class="popup-not">📝 ${esc(d.not)}</div>` : ''}
+          ${durumHtml}
+          <div class="popup-satir">
+            <a class="p-btn p-google" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}">Google</a>
+            <a class="p-btn p-yandex" target="_blank" href="https://yandex.com.tr/maps/?rtext=~${d.lat},${d.lng}&rtt=auto">Yandex</a>
+          </div>
+          ${iletisimHtml}
+          <div class="popup-satir">
+            <button class="p-btn p-tasi" onclick="pinTasiBaslat('${d.id}')">📍 Taşı</button>
+            <button class="p-btn p-duzenle" onclick="elleEkleAc('${d.id}')">✏️ Düzenle</button>
+            <button class="p-btn p-sil" onclick="durakSil('${d.id}')">🗑️</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function haritayiGuncelle() {
+      durakKatmani.clearLayers();
+      duraklar.forEach((d, idx) => {
+        if (tasimaModu && tasimaModu.id === d.id) return;
+        if (d.lat && d.lng) {
+          const m = L.marker([d.lat, d.lng], { icon: pinIkonu(idx + 1, d) });
+          m.bindPopup(popupIcerigi(d, idx + 1));
+          m.addTo(durakKatmani);
+        }
+      });
+
+      const rozet = document.getElementById('liste-sayac');
+      rozet.textContent = duraklar.length;
+      rozet.classList.toggle('goster', duraklar.length > 0);
+    }
+
+    // --- HARİTAYA DOKUNMA ---
     harita.on('click', (e) => {
+      if (tasimaModu) {
+        tasimaModu.marker.setLatLng(e.latlng);
+        return;
+      }
       const lat = e.latlng.lat.toFixed(6);
       const lng = e.latlng.lng.toFixed(6);
-
-      if (testPini) harita.removeLayer(testPini);
+      if (geciciTikPini) harita.removeLayer(geciciTikPini);
 
       const icerik = `
         <div class="popup-kutu">
-          <div class="popup-baslik">Seçilen Nokta</div>
-          <div class="popup-koord">${lat}, ${lng}</div>
-          <a class="nav-btn nav-google" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}">Google Haritalar'da Aç</a>
-          <a class="nav-btn nav-yandex" target="_blank" href="https://yandex.com.tr/maps/?rtext=~${lat},${lng}&rtt=auto">Yandex'te Aç</a>
+          <div class="popup-baslik" style="margin-bottom:6px;">Seçilen Nokta</div>
+          <div class="popup-satir">
+            <button class="p-btn" style="background:#2563eb;" onclick="noktadanEkle(${lat}, ${lng})">➕ Buraya Kargo Ekle</button>
+          </div>
+          <div class="popup-satir">
+            <a class="p-btn p-google" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}">Google</a>
+            <a class="p-btn p-yandex" target="_blank" href="https://yandex.com.tr/maps/?rtext=~${lat},${lng}&rtt=auto">Yandex</a>
+          </div>
         </div>
       `;
-
-      testPini = L.marker([lat, lng]).addTo(harita).bindPopup(icerik).openPopup();
+      geciciTikPini = L.marker([lat, lng]).addTo(harita).bindPopup(icerik).openPopup();
     });
+
+    function noktadanEkle(lat, lng) {
+      if (geciciTikPini) { harita.removeLayer(geciciTikPini); geciciTikPini = null; }
+      elleEkleAc(null, lat, lng);
+    }
+
+    // --- PIN TAŞIMA / KONUM DÜZELTME MODU ---
+    function pinTasiBaslat(id) {
+      modalKapat('modal-liste');
+      harita.closePopup();
+      if (geciciTikPini) { harita.removeLayer(geciciTikPini); geciciTikPini = null; }
+
+      const idx = duraklar.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const d = duraklar[idx];
+
+      const baslangic = (d.lat && d.lng) ? [d.lat, d.lng] : [harita.getCenter().lat, harita.getCenter().lng];
+      if (d.lat && d.lng) harita.setView(baslangic, Math.max(harita.getZoom(), 17));
+
+      const tasiMarker = L.marker(baslangic, {
+        draggable: true,
+        icon: pinIkonu(idx + 1, d, true),
+        zIndexOffset: 1000
+      }).addTo(harita);
+
+      tasimaModu = { id: d.id, marker: tasiMarker, yeniDurakIcin: false };
+      haritayiGuncelle();
+
+      document.getElementById('mod-banner-yazi').textContent =
+        `📍 "${d.ad || d.adres || 'Durak'}" için pini sürükleyin veya haritada doğru binaya dokunun`;
+      document.getElementById('mod-banner').classList.add('aktif');
+    }
+
+    function haritadanNoktaSecerekEkle() {
+      modalKapat('modal-elle');
+      if (geciciTikPini) { harita.removeLayer(geciciTikPini); geciciTikPini = null; }
+
+      const merkez = harita.getCenter();
+      const tasiMarker = L.marker(merkez, {
+        draggable: true,
+        icon: pinIkonu('+', {}, true),
+        zIndexOffset: 1000
+      }).addTo(harita);
+
+      tasimaModu = { id: null, marker: tasiMarker, yeniDurakIcin: true };
+      document.getElementById('mod-banner-yazi').textContent =
+        '📍 Yeni kargo için pini binaya sürükleyin veya haritada dokunun, sonra Kaydet\'e basın';
+      document.getElementById('mod-banner').classList.add('aktif');
+    }
+
+    function pinTasiKaydet() {
+      if (!tasimaModu) return;
+      const pos = tasimaModu.marker.getLatLng();
+      harita.removeLayer(tasimaModu.marker);
+      document.getElementById('mod-banner').classList.remove('aktif');
+
+      if (tasimaModu.yeniDurakIcin) {
+        tasimaModu = null;
+        elleEkleAc(document.getElementById('elle-id').value || null, pos.lat, pos.lng, true);
+        return;
+      }
+
+      const d = duraklar.find(x => x.id === tasimaModu.id);
+      if (d) {
+        d.lat = Number(pos.lat.toFixed(6));
+        d.lng = Number(pos.lng.toFixed(6));
+        d.duzeltildi = true;
+        d.yaklasik = false;
+      }
+      tasimaModu = null;
+      kaydetVeri();
+      haritayiGuncelle();
+      mesajGoster('Konum güncellendi ve kaydedildi.');
+    }
+
+    function pinTasiIptal() {
+      if (!tasimaModu) return;
+      harita.removeLayer(tasimaModu.marker);
+      const yeniIcin = tasimaModu.yeniDurakIcin;
+      tasimaModu = null;
+      document.getElementById('mod-banner').classList.remove('aktif');
+      haritayiGuncelle();
+      if (yeniIcin) modalAc('modal-elle');
+    }
+
+    // --- ÜCRETSİZ ADRES BULMA (TÜRKÇE TEMİZLEMELİ NOMINATIM) ---
+    function turkceAdresTemizle(metin) {
+      return String(metin || '')
+        .replace(/\b(kat|k|daire|d|apt|apartmanı|apartmani|blok|blk|iç kapı|ic kapi|kapı|kapi)\s*[:.\-\/]?\s*[a-zA-Z0-9çğıöşüÇĞİÖŞÜ\/]+\b/gi, ' ')
+        .replace(/\bmah\.?\b/gi, 'Mahallesi')
+        .replace(/\bsk\.?\b|\bsok\.?\b/gi, 'Sokak')
+        .replace(/\bcd\.?\b|\bcad\.?\b/gi, 'Caddesi')
+        .replace(/\bblv\.?\b|\bbulv\.?\b/gi, 'Bulvarı')
+        .replace(/\bno\s*[:.]?\s*/gi, 'No ')
+        .replace(/[\/,]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    async function nominatimSorgula(sorgu) {
+      if (!sorgu || sorgu.length < 3) return null;
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=tr&accept-language=tr&limit=1&q=${encodeURIComponent(sorgu)}`;
+        const yanit = await fetch(url);
+        if (!yanit.ok) return null;
+        const liste = await yanit.json();
+        if (liste && liste.length > 0) {
+          return { lat: parseFloat(liste[0].lat), lng: parseFloat(liste[0].lon) };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function adresBul(adres, mahalle, bolge) {
+      const temizAdres = turkceAdresTemizle(adres);
+      const temizMah = turkceAdresTemizle(mahalle);
+      const bolgeEkle = bolge && !`${temizAdres} ${temizMah}`.toLowerCase().includes(bolge.split(',')[0].trim().toLowerCase()) ? bolge : '';
+
+      // 1. Deneme: Temizlenmiş tam adres
+      const sorgu1 = [temizMah, temizAdres, bolgeEkle].filter(Boolean).join(', ');
+      let sonuc = await nominatimSorgula(sorgu1);
+      if (sonuc) return { ...sonuc, yaklasik: false };
+
+      // 2. Deneme: Bina numarasını çıkarıp sadece sokak + mahalle dene
+      const numarasiz = temizAdres.replace(/\bno\s*[0-9a-zA-Z]+\b/gi, '').replace(/\s+/g, ' ').trim();
+      const sorgu2 = [temizMah, numarasiz, bolgeEkle].filter(Boolean).join(', ');
+      if (sorgu2 && sorgu2 !== sorgu1) {
+        await bekle(1100);
+        sonuc = await nominatimSorgula(sorgu2);
+        if (sonuc) return { ...sonuc, yaklasik: true };
+      }
+
+      // 3. Deneme: Sadece Mahalle + Bölge
+      const sorgu3 = [temizMah, bolge].filter(Boolean).join(', ');
+      if (temizMah && sorgu3 !== sorgu2 && sorgu3 !== sorgu1) {
+        await bekle(1100);
+        sonuc = await nominatimSorgula(sorgu3);
+        if (sonuc) return { ...sonuc, yaklasik: true };
+      }
+      return null;
+    }
+
+    // --- ELLE EKLE / DÜZENLE ---
+    function modalAc(id) { document.getElementById(id).classList.add('acik'); }
+    function modalKapat(id) { document.getElementById(id).classList.remove('acik'); }
+
+    function elleEkleAc(duzenleId = null, hazirLat = null, hazirLng = null, mevcutFormuKoru = false) {
+      harita.closePopup();
+      const bilgiEl = document.getElementById('elle-konum-bilgi');
+      bilgiEl.style.display = 'none';
+
+      if (!mevcutFormuKoru) {
+        document.getElementById('elle-id').value = '';
+        document.getElementById('elle-ad').value = '';
+        document.getElementById('elle-mahalle').value = '';
+        document.getElementById('elle-tel').value = '';
+        document.getElementById('elle-adres').value = '';
+        document.getElementById('elle-not').value = '';
+        document.getElementById('elle-bolge').value = ayarlar.varsayilanBolge || '';
+        document.getElementById('elle-lat').value = '';
+        document.getElementById('elle-lng').value = '';
+      }
+
+      if (duzenleId) {
+        const d = duraklar.find(x => x.id === duzenleId);
+        if (d) {
+          document.getElementById('elle-baslik').textContent = 'Kargoyu Düzenle';
+          document.getElementById('elle-id').value = d.id;
+          if (!mevcutFormuKoru) {
+            document.getElementById('elle-ad').value = d.ad || '';
+            document.getElementById('elle-mahalle').value = d.mahalle || '';
+            document.getElementById('elle-tel').value = d.telefon || '';
+            document.getElementById('elle-adres').value = d.adres || '';
+            document.getElementById('elle-not').value = d.not || '';
+            document.getElementById('elle-lat').value = d.lat || '';
+            document.getElementById('elle-lng').value = d.lng || '';
+          }
+        }
+      } else {
+        document.getElementById('elle-baslik').textContent = 'Yeni Kargo Ekle';
+      }
+
+      if (hazirLat && hazirLng) {
+        document.getElementById('elle-lat').value = Number(hazirLat).toFixed(6);
+        document.getElementById('elle-lng').value = Number(hazirLng).toFixed(6);
+        bilgiEl.textContent = '✅ Haritadan konum seçildi — bilgileri yazıp kaydedebilirsiniz.';
+        bilgiEl.style.display = 'block';
+      }
+
+      modalAc('modal-elle');
+    }
+
+    async function elleKaydet() {
+      const id = document.getElementById('elle-id').value;
+      const ad = document.getElementById('elle-ad').value.trim();
+      const mahalle = document.getElementById('elle-mahalle').value.trim();
+      const telefon = document.getElementById('elle-tel').value.trim();
+      const adres = document.getElementById('elle-adres').value.trim();
+      const bolge = document.getElementById('elle-bolge').value.trim();
+      const not = document.getElementById('elle-not').value.trim();
+      let lat = parseFloat(document.getElementById('elle-lat').value) || null;
+      let lng = parseFloat(document.getElementById('elle-lng').value) || null;
+
+      if (!ad && !adres && !mahalle && !lat) {
+        mesajGoster('En azından müşteri adı veya adres girin.');
+        return;
+      }
+
+      if (bolge) ayarlar.varsayilanBolge = bolge;
+      const btn = document.getElementById('elle-kaydet-btn');
+      btn.disabled = true;
+
+      let yaklasik = false;
+      let duzeltildi = !!(lat && lng);
+
+      if (!lat || !lng) {
+        btn.textContent = 'Adres haritada aranıyor...';
+        const bulunan = await adresBul(adres, mahalle, bolge);
+        if (bulunan) {
+          lat = bulunan.lat;
+          lng = bulunan.lng;
+          yaklasik = bulunan.yaklasik;
+          duzeltildi = false;
+        }
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Kaydet ve Haritada Göster';
+
+      let hedefId = id;
+      if (id) {
+        const idx = duraklar.findIndex(x => x.id === id);
+        if (idx !== -1) {
+          duraklar[idx] = { ...duraklar[idx], ad, mahalle, telefon, adres, not, lat, lng, yaklasik, duzeltildi };
+        }
+      } else {
+        hedefId = 'd_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+        duraklar.push({ id: hedefId, ad, mahalle, telefon, adres, not, lat, lng, yaklasik, duzeltildi });
+      }
+
+      kaydetVeri();
+      haritayiGuncelle();
+      modalKapat('modal-elle');
+
+      if (lat && lng) {
+        harita.setView([lat, lng], 17);
+        mesajGoster(yaklasik ? 'Yaklaşık konum bulundu, gerekirse Taşı ile düzeltin.' : 'Kargo haritaya eklendi.');
+      } else {
+        mesajGoster('Adres otomatik bulunamadı. Haritada binaya dokunup işaretleyebilirsiniz.', 4500);
+        pinTasiBaslat(hedefId);
+      }
+    }
+
+    // --- EXCEL / CSV AKTARIMI ---
+    function excelDosyaSecAc() {
+      const inp = document.getElementById('excel-input');
+      inp.value = '';
+      inp.click();
+    }
+
+    function sutunTahminEt(basliklar, kelimeler) {
+      for (let i = 0; i < basliklar.length; i++) {
+        const b = String(basliklar[i] || '').toLocaleLowerCase('tr');
+        if (kelimeler.some(k => b.includes(k))) return i;
+      }
+      return -1;
+    }
+
+    function secenekleriDoldur(selectId, basliklar, varsayilanIdx, bosOlsunMu) {
+      const sel = document.getElementById(selectId);
+      sel.innerHTML = '';
+      if (bosOlsunMu) {
+        const opt = document.createElement('option');
+        opt.value = '-1';
+        opt.textContent = '— Kullanma —';
+        sel.appendChild(opt);
+      }
+      basliklar.forEach((b, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `${i + 1}. Sütun: ${b || '(Başlıksız)'}`;
+        sel.appendChild(opt);
+      });
+      if (varsayilanIdx >= 0) sel.value = String(varsayilanIdx);
+      else if (bosOlsunMu) sel.value = '-1';
+    }
+
+    function excelSecildi(e) {
+      const dosya = e.target.files && e.target.files[0];
+      if (!dosya) return;
+
+      const okuyucu = new FileReader();
+      okuyucu.onload = (ev) => {
+        try {
+          const veri = new Uint8Array(ev.target.result);
+          const kitap = XLSX.read(veri, { type: 'array', codepage: 65001 });
+          const ilkSayfa = kitap.Sheets[kitap.SheetNames[0]];
+          const tumSatirlar = XLSX.utils.sheet_to_json(ilkSayfa, { header: 1, defval: '' });
+          const doluSatirlar = tumSatirlar.filter(s => s.some(h => String(h).trim() !== ''));
+
+          if (doluSatirlar.length < 2) {
+            mesajGoster('Dosyada başlık dışında okunacak satır bulunamadı.');
+            return;
+          }
+
+          excelBasliklari = doluSatirlar[0].map(x => String(x || '').trim());
+          excelSatirlari = doluSatirlar.slice(1);
+
+          const idxAdres = sutunTahminEt(excelBasliklari, ['adres', 'sokak', 'cadde', 'açık']);
+          const idxMah = sutunTahminEt(excelBasliklari, ['mahalle', 'mah']);
+          const idxAd = sutunTahminEt(excelBasliklari, ['ad', 'soyad', 'alıcı', 'alici', 'müşteri', 'musteri', 'isim', 'unvan']);
+          const idxTel = sutunTahminEt(excelBasliklari, ['tel', 'gsm', 'cep', 'numara']);
+          const idxNot = sutunTahminEt(excelBasliklari, ['not', 'açıklama', 'aciklama', 'tutar', 'tahsilat', 'ödeme', 'takip', 'barkod']);
+
+          secenekleriDoldur('esle-adres', excelBasliklari, idxAdres >= 0 ? idxAdres : 0, false);
+          secenekleriDoldur('esle-mahalle', excelBasliklari, idxMah, true);
+          secenekleriDoldur('esle-ad', excelBasliklari, idxAd, true);
+          secenekleriDoldur('esle-tel', excelBasliklari, idxTel, true);
+          secenekleriDoldur('esle-not', excelBasliklari, idxNot, true);
+
+          document.getElementById('excel-bolge').value = ayarlar.varsayilanBolge || '';
+          const ilkOrnek = excelSatirlari[0].slice(0, 4).filter(Boolean).join(' | ');
+          document.getElementById('excel-ozet').innerHTML =
+            `<b>${esc(dosya.name)}</b> okundu — <b>${excelSatirlari.length} kargo</b> bulundu.<br>İlk satır örneği: ${esc(ilkOrnek)}`;
+
+          document.getElementById('excel-ayar-bolumu').style.display = 'block';
+          document.getElementById('excel-ilerleme').classList.remove('aktif');
+          modalAc('modal-excel');
+        } catch (err) {
+          mesajGoster('Excel dosyası okunamadı. Dosya formatını kontrol edin.');
+        }
+      };
+      okuyucu.readAsArrayBuffer(dosya);
+    }
+
+    function excelModalKapat() {
+      if (aktarimCalisiyor) {
+        excelAktarimiDurdur();
+        return;
+      }
+      modalKapat('modal-excel');
+    }
+
+    function excelAktarimiDurdur() {
+      aktarimIptal = true;
+      mesajGoster('Aktarım durduruluyor...');
+    }
+
+    async function excelIceAktarBaslat() {
+      const idxAdres = parseInt(document.getElementById('esle-adres').value, 10);
+      const idxMah = parseInt(document.getElementById('esle-mahalle').value, 10);
+      const idxAd = parseInt(document.getElementById('esle-ad').value, 10);
+      const idxTel = parseInt(document.getElementById('esle-tel').value, 10);
+      const idxNot = parseInt(document.getElementById('esle-not').value, 10);
+      const bolge = document.getElementById('excel-bolge').value.trim();
+      const mod = document.getElementById('excel-mod').value;
+
+      if (bolge) ayarlar.varsayilanBolge = bolge;
+      if (mod === 'degistir') duraklar = [];
+
+      document.getElementById('excel-ayar-bolumu').style.display = 'none';
+      document.getElementById('excel-ilerleme').classList.add('aktif');
+
+      aktarimCalisiyor = true;
+      aktarimIptal = false;
+
+      const toplam = excelSatirlari.length;
+      let bulunan = 0;
+      let bulunamayan = 0;
+
+      for (let i = 0; i < toplam; i++) {
+        if (aktarimIptal) break;
+
+        const satir = excelSatirlari[i];
+        const adres = String(satir[idxAdres] || '').trim();
+        const mahalle = idxMah >= 0 ? String(satir[idxMah] || '').trim() : '';
+        const ad = idxAd >= 0 ? String(satir[idxAd] || '').trim() : '';
+        const telefon = idxTel >= 0 ? String(satir[idxTel] || '').trim() : '';
+        const not = idxNot >= 0 ? String(satir[idxNot] || '').trim() : '';
+
+        if (!adres && !mahalle && !ad) continue;
+
+        const yuzde = Math.round(((i + 1) / toplam) * 100);
+        document.getElementById('ilerleme-cubuk').style.width = yuzde + '%';
+        document.getElementById('ilerleme-metin').textContent =
+          `İşleniyor: ${i + 1} / ${toplam} (Bulunan: ${bulunan}, Bulunamayan: ${bulunamayan})`;
+
+        let konum = null;
+        if (adres || mahalle) {
+          konum = await adresBul(adres, mahalle, bolge);
+          if (i < toplam - 1 && !aktarimIptal) await bekle(1100);
+        }
+
+        if (konum) bulunan++;
+        else bulunamayan++;
+
+        duraklar.push({
+          id: 'd_' + Date.now() + '_' + i,
+          ad, mahalle, adres, telefon, not,
+          lat: konum ? konum.lat : null,
+          lng: konum ? konum.lng : null,
+          yaklasik: konum ? konum.yaklasik : false,
+          duzeltildi: false
+        });
+
+        kaydetVeri();
+        haritayiGuncelle();
+      }
+
+      aktarimCalisiyor = false;
+      modalKapat('modal-excel');
+
+      const konumlular = duraklar.filter(x => x.lat && x.lng);
+      if (konumlular.length > 0) {
+        harita.fitBounds(konumlular.map(x => [x.lat, x.lng]), { padding: [55, 55], maxZoom: 16 });
+      }
+
+      mesajGoster(`Tamamlandı: ${bulunan} adres haritada, ${bulunamayan} adres konumsuz.`, 4500);
+      if (bulunamayan > 0) {
+        aktifFiltre = 'konumsuz';
+        listeAc();
+      }
+    }
+
+    // --- LİSTE ÇEKMECESİ ---
+    function listeAc() {
+      listeyiCiz();
+      modalAc('modal-liste');
+    }
+
+    function listeFiltreDegistir(tip) {
+      aktifFiltre = tip;
+      listeyiCiz();
+    }
+
+    function listeyiCiz() {
+      const haritadaSayi = duraklar.filter(x => x.lat && x.lng).length;
+      const konumsuzSayi = duraklar.length - haritadaSayi;
+
+      document.getElementById('liste-baslik').textContent = `Kargo Listesi (${duraklar.length})`;
+      document.getElementById('filtre-tumu').textContent = `Tümü (${duraklar.length})`;
+      document.getElementById('filtre-haritada').textContent = `Haritada (${haritadaSayi})`;
+      document.getElementById('filtre-konumsuz').textContent = `Konumsuz (${konumsuzSayi})`;
+
+      ['tumu', 'haritada', 'konumsuz'].forEach(t => {
+        document.getElementById('filtre-' + t).classList.toggle('aktif', aktifFiltre === t);
+      });
+
+      const filtreli = duraklar.map((d, i) => ({ d, siraNo: i + 1 })).filter(({ d }) => {
+        if (aktifFiltre === 'haritada') return d.lat && d.lng;
+        if (aktifFiltre === 'konumsuz') return !d.lat || !d.lng;
+        return true;
+      });
+
+      const kapsayici = document.getElementById('liste-icerik');
+      if (filtreli.length === 0) {
+        kapsayici.innerHTML = `<div class="bos-liste">Bu görünümde kargo yok.<br>Alt menüden <b>Excel</b> yükleyebilir veya <b>Ekle</b> ile adres girebilirsiniz.</div>`;
+        return;
+      }
+
+      kapsayici.innerHTML = filtreli.map(({ d, siraNo }) => {
+        const konumVar = !!(d.lat && d.lng);
+        let rozet = '<span class="kart-rozet rozet-yok">Konum Yok</span>';
+        if (konumVar && d.duzeltildi) rozet = '<span class="kart-rozet rozet-ok">Düzeltildi</span>';
+        else if (konumVar && d.yaklasik) rozet = '<span class="kart-rozet rozet-yaklasik">Yaklaşık</span>';
+        else if (konumVar) rozet = '<span class="kart-rozet rozet-ok">Haritada</span>';
+
+        return `
+          <div class="durak-kart ${konumVar ? '' : 'konumsuz'}">
+            <div class="kart-ust">
+              <div>
+                <div class="kart-baslik">#${siraNo} ${esc(d.ad || d.mahalle || 'Kargo Durağı')}</div>
+                <div class="kart-adres">${esc([d.mahalle, d.adres].filter(Boolean).join(' - '))}</div>
+                ${d.not ? `<div class="kart-adres" style="color:#92400e; font-weight:600;">📝 ${esc(d.not)}</div>` : ''}
+              </div>
+              ${rozet}
+            </div>
+            <div class="kart-aksiyon">
+              ${konumVar
+                ? `<button style="background:#2563eb; color:#fff;" onclick="duragaGit('${d.id}')">🗺️ Haritada Gör</button>`
+                : `<button style="background:#ea580c; color:#fff;" onclick="pinTasiBaslat('${d.id}')">📍 Haritada İşaretle</button>`
+              }
+              <button style="background:#e2e8f0; color:#334155;" onclick="pinTasiBaslat('${d.id}')">Taşı</button>
+              <button style="background:#fee2e2; color:#b91c1c; flex:0.45;" onclick="durakSil('${d.id}')">Sil</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function duragaGit(id) {
+      const d = duraklar.find(x => x.id === id);
+      if (!d || !d.lat || !d.lng) return;
+      modalKapat('modal-liste');
+      harita.setView([d.lat, d.lng], 17);
+      durakKatmani.eachLayer((katman) => {
+        const ll = katman.getLatLng();
+        if (Math.abs(ll.lat - d.lat) < 0.00001 && Math.abs(ll.lng - d.lng) < 0.00001) {
+          katman.openPopup();
+        }
+      });
+    }
+
+    function durakSil(id) {
+      if (!confirm('Bu kargo durağını silmek istiyor musunuz?')) return;
+      duraklar = duraklar.filter(x => x.id !== id);
+      kaydetVeri();
+      haritayiGuncelle();
+      if (document.getElementById('modal-liste').classList.contains('acik')) listeyiCiz();
+      mesajGoster('Durak silindi.');
+    }
+
+    function tumunuSil() {
+      if (duraklar.length === 0) return;
+      if (!confirm(`Listedeki tüm ${duraklar.length} kargoyu silmek istediğinize emin misiniz?`)) return;
+      duraklar = [];
+      kaydetVeri();
+      haritayiGuncelle();
+      listeyiCiz();
+      mesajGoster('Liste temizlendi.');
+    }
+
+    // Uygulama açılışında kayıtlı verileri yükle
+    yukleVeri();
   </script>
 </body>
 </html>
