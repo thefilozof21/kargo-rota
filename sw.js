@@ -1,5 +1,5 @@
-// Kargo Rota v4.4 Service Worker — Çevrimdışı Koruma, Karo Limiti & Anlık Güncelleme
-const CACHE_VERSIYON = 'kargo-rota-v4.4';
+// Kargo Rota v4.5 Service Worker — Çevrimdışı Koruma, Karo Limiti & Anlık Güncelleme
+const CACHE_VERSIYON = 'kargo-rota-v4.5';
 const HARITA_CACHE = 'kargo-rota-tiles-v2';
 const MAX_HARITA_KARO = 450;
 
@@ -9,6 +9,7 @@ const ONBELLEK_DOSYALAR = [
   './manifest.json',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+  'https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate-src.js',
   'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
   'https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js'
 ];
