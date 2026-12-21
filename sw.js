@@ -1,5 +1,5 @@
-// Kargo Rota v4.3 Service Worker — Çevrimdışı Koruma, Karo Limiti & Anlık Güncelleme
-const CACHE_VERSIYON = 'kargo-rota-v4.3';
+// Kargo Rota v4.4 Service Worker — Çevrimdışı Koruma, Karo Limiti & Anlık Güncelleme
+const CACHE_VERSIYON = 'kargo-rota-v4.4';
 const HARITA_CACHE = 'kargo-rota-tiles-v2';
 const MAX_HARITA_KARO = 450;
 

@@ -133,6 +133,45 @@
  background: #16a34a;
  box-shadow: 0 0 0 5px rgba(22, 163, 74, 0.35), 0 4px 14px rgba(0,0,0,0.4);
  }
+ .konum-fab.trafik-aktif {
+ background: #ea580c;
+ box-shadow: 0 0 0 5px rgba(234, 88, 12, 0.38), 0 4px 14px rgba(0,0,0,0.42);
+ }
+ .trafik-uyari-bant {
+ position: fixed;
+ top: 102px;
+ left: 10px;
+ z-index: 955;
+ background: rgba(154, 52, 18, 0.96);
+ color: #fff7ed;
+ border: 1.5px solid #fdba74;
+ padding: 6px 10px;
+ border-radius: 10px;
+ font-size: 11.5px;
+ font-weight: 700;
+ display: none;
+ align-items: center;
+ gap: 7px;
+ box-shadow: 0 4px 14px rgba(0,0,0,0.34);
+ max-width: calc(100% - 20px);
+ cursor: pointer;
+ }
+ .trafik-uyari-bant.goster { display: flex; }
+ .trafik-olay-pin {
+ width: 28px; height: 28px; border-radius: 50%;
+ background: #fff7ed; border: 2.5px solid #ea580c;
+ display: flex; align-items: center; justify-content: center;
+ font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+ }
+ .trafik-olay-pin.kapali { background: #fef2f2; border-color: #dc2626; }
+ @media (max-width: 440px) {
+ .ayar-yazi-gizle { display: none; }
+ .logo-metin-gizle { display: none; }
+ .harita-btn { padding: 6px 6px; font-size: 10.5px; }
+ }
+ @media (min-width: 960px) {
+ .trafik-uyari-bant { left: 432px; }
+ }
  .konum-fab:active { transform: scale(0.94); }
 
 
@@ -951,16 +990,17 @@
  <!-- Üst Kontrol Çubuğu -->
  <div class="ust-bar">
  <div class="logo">
- 📦 Rota <span class="motor-rozet" id="motor-rozet">OSRM Yol</span> <span class="surum-rozet" id="surum-rozet">v4.3</span>
+ 📦 <span class="logo-metin-gizle">Rota</span> <span class="motor-rozet" id="motor-rozet">OSRM</span> <span class="surum-rozet" id="surum-rozet">v4.4</span>
  </div>
  <div class="ust-sag">
  <div class="harita-secici">
- <button class="harita-btn aktif" id="btn-sokak" onclick="katmanDegistir('sokak')">Sokak</button>
- <button class="harita-btn" id="btn-uydu" onclick="katmanDegistir('uydu')">Uydu</button>
- <button class="harita-btn" id="btn-sade" onclick="katmanDegistir('sade')">Sade</button>
+ <button class="harita-btn aktif" id="btn-voyager" onclick="katmanDegistir('voyager')" title="Google Maps Tarzı Renkli Harita (CARTO Voyager)">Renkli</button>
+ <button class="harita-btn" id="btn-cadde" onclick="katmanDegistir('cadde')" title="Ticari Navigasyon Haritası (Esri Street)">Cadde</button>
+ <button class="harita-btn" id="btn-sokak" onclick="katmanDegistir('sokak')" title="OpenStreetMap Sokak Haritası">OSM</button>
+ <button class="harita-btn" id="btn-uydu" onclick="katmanDegistir('uydu')" title="Uydu Görüntüsü + Yer Adları">Uydu</button>
  </div>
- <button class="ust-ara-btn" title="Hızlı Konum Ara & Rotaya Ekle" onclick="hizliAraAc(null)">🔍</button>
- <button class="ayar-ust-btn" onclick="ayarlarAc()">⚙️ Ayarlar</button>
+ <button class="ust-ara-btn" title="Tüm Türkiye'de Hızlı Konum Ara & Rotaya Ekle" onclick="hizliAraAc(null)">🔍</button>
+ <button class="ayar-ust-btn" onclick="ayarlarAc()">⚙️ <span class="ayar-yazi-gizle">Ayarlar</span></button>
  </div>
  </div>
 
@@ -970,6 +1010,7 @@
 
  <!-- Rota & Canlı Takip Özet Şeridi -->
  <div class="rota-ozet-bant" id="rota-ozet-bant" title="Alt sürüş çubuğunu göstermek için dokunun" onclick="ozetBantTiklandi(event)"></div>
+ <div class="trafik-uyari-bant" id="trafik-uyari-bant" onclick="trafikOlayinaOdaklan()"></div>
 
  <!-- Pin Taşıma / Şube Seçme Uyarı Bandı -->
  <div class="mod-banner" id="mod-banner">
@@ -998,6 +1039,7 @@
 
  <!-- Yüzen Konum & Canlı Takip Butonları -->
  <div class="konum-fab-grup">
+ <button class="konum-fab" id="btn-trafik" title="Canlı Trafik & Yol Çalışması Katmanı (TomTom API)" onclick="trafikToggle()">🚦</button>
  <button class="konum-fab" id="btn-canli-takip" title="Uygulama İçi Canlı Takip Aç/Kapat" onclick="canliTakipToggle()">🧭</button>
  <button class="konum-fab" title="Mevcut GPS Konumum" onclick="konumumuBul(false)">📍</button>
  </div>
@@ -1505,7 +1547,7 @@
  <div class="panel">
  <div class="panel-baslik">
  <div class="panel-baslik-sol">
- <h3>⚙️ Ayarlar (v4.3)</h3>
+ <h3>⚙️ Ayarlar (v4.4)</h3>
  <div class="panel-alt-yazi">Çalışma modu, mesaj şablonları, sebepler ve ekip hafızası</div>
  </div>
  <button class="kapat-btn" onclick="modalKapat('modal-ayarlar')">×</button>
@@ -1553,7 +1595,18 @@
  </div>
 
  <!-- HARİTA GÖRÜNÜMÜ -->
- <div class="ayar-bolum-baslik">🗺️ Harita Etiketleri & Görünüm</div>
+ <div class="ayar-bolum-baslik">🗺️ Harita Altlığı, Etiketler & Görünüm</div>
+ <div class="form-grup">
+ <label>Harita Stili (Ücretsiz Alternatifler + Opsiyonel TomTom)</label>
+ <select id="ayar-harita-stil" onchange="katmanDegistir(this.value, true)">
+ <option value="voyager">🗺️ Renkli Sokak (CARTO Voyager — Google Maps Tarzı)</option>
+ <option value="cadde">🛣️ Navigasyon Cadde (Esri World Street)</option>
+ <option value="sokak">📍 Klasik Sokak (OpenStreetMap)</option>
+ <option value="uydu">🛰️ Uydu + Yer Adları (Esri)</option>
+ <option value="sade">⬜ Sade / Açık Gri (CARTO Positron)</option>
+ <option value="tomtom">🚗 TomTom Sokak Haritası (API Anahtarı ile)</option>
+ </select>
+ </div>
  <div class="form-grup">
  <label>Haritada Pin Altında Ne Görünsün?</label>
  <select id="ayar-etiket" onchange="ayarKaydet()"></select>
@@ -1624,15 +1677,18 @@
  </div>
  </div>
 
- <!-- GELİŞMİŞ MOTOR (OFİS ÖZEL) -->
- <div class="ayar-bolum-baslik ofis-ozel">⚡ Gelişmiş Motor (İsteğe Bağlı)</div>
- <div class="form-grup ofis-ozel">
- <label>TomTom API Anahtarı (Boşsa Ücretsiz OSRM Çalışır)</label>
- <input type="text" id="ayar-tomtom-key" placeholder="İsteğe bağlı: Canlı trafik ve yüksek adres isabeti için" onchange="ayarKaydet()">
+ <!-- CANLI TRAFİK & TOMTOM API (TÜM MODLARDA ERİŞİLEBİLİR) -->
+ <div class="ayar-bolum-baslik">🚦 Canlı Trafik, Yol Çalışması & TomTom API</div>
+ <div class="form-grup">
+ <label>TomTom API Anahtarı (Ücretsiz Freemium — Kredi Kartsız)</label>
+ <input type="text" id="ayar-tomtom-key" placeholder="TomTom API anahtarınızı buraya yapıştırın" onchange="ayarKaydet()">
+ <div style="font-size:11px; color:#64748b; margin-top:5px; line-height:1.4;">
+ 🔒 Anahtar yalnızca <b>bu cihazda</b> saklanır (GitHub'a otomatik gitmez). Ekiple paylaşmak için her telefonda bu kutuya 1 kez yapıştırabilirsiniz. Girildiğinde haritadaki <b>🚦</b> tuşu canlı trafiği ve yol çalışmalarını gösterir.
+ </div>
  </div>
 
  <div class="onizleme-kutu" style="margin-top:8px;">
- <b>Pin Renkleri (v4.3):</b> 🟢 Kesin Konum (Sokak/Düzeltildi) · 💠 Hafızadan · 🟠 Yaklaşık / Mahalle Mrk. · 🔴 Konumsuz (Listede) · 🟣⭐ Öncelikli · ⚪ Teslim · 🟤✕ Ulaşılamadı
+ <b>Pin Renkleri (v4.4):</b> 🟢 Kesin Konum (Sokak/Düzeltildi) · 💠 Hafızadan · 🟠 Yaklaşık / Mahalle Mrk. · 🔴 Konumsuz (Listede) · 🟣⭐ Öncelikli · ⚪ Teslim · 🟤✕ Ulaşılamadı
  </div>
 
  <button class="ikincil-btn" onclick="tumGizliPinleriGeriGetir()">👁️ Haritadan Kaldırılan Tüm Pinleri Geri Göster</button>
@@ -1737,7 +1793,7 @@
  <div class="panel-baslik">
  <div class="panel-baslik-sol">
  <h3 id="hizli-ara-baslik">🔍 Hızlı Konum Ara</h3>
- <div class="panel-alt-yazi" id="hizli-ara-alt">Sokak, mahalle, site, işyeri yazın veya WhatsApp konumu yapıştırın</div>
+ <div class="panel-alt-yazi" id="hizli-ara-alt">Tüm Türkiye'de arar (yakın çevreniz öncelikli) veya WhatsApp konumu yapıştırın</div>
  </div>
  <button class="kapat-btn" onclick="modalKapat('modal-hizli-ara')">×</button>
  </div>
@@ -1793,7 +1849,8 @@
  ];
 
  let ayarlar = {
- katman: 'sokak',
+ katman: 'voyager',
+ trafikAcik: false,
  calismaModu: 'ofis',
  varsayilanBolge: '',
  etiketModu: 'yok',
@@ -1834,6 +1891,8 @@
  L.control.zoom({ position: 'bottomleft' }).addTo(harita);
 
  const katmanlar = {
+ voyager: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 20, attribution: '© OpenStreetMap © CARTO' }),
+ cadde: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '© Esri' }),
  sokak: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }),
  uydu: L.layerGroup([
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '© Esri' }),
@@ -1842,9 +1901,12 @@
  sade: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 20, attribution: '© CARTO' })
  };
 
- let aktifKatman = katmanlar.sokak;
+ let tomtomAltlikKatmani = null;
+ let aktifKatman = katmanlar.voyager;
  aktifKatman.addTo(harita);
 
+ let trafikAkisKatmani = null;
+ const trafikOlayKatmani = L.layerGroup().addTo(harita);
  const rotaKatmani = L.layerGroup().addTo(harita);
  const depoKatmani = L.layerGroup().addTo(harita);
  const durakKatmani = L.layerGroup().addTo(harita);
@@ -2155,8 +2217,10 @@
  }
 
  calismaModuUygula(ayarlar.calismaModu || 'ofis', false);
- if (ayarlar.katman && katmanlar[ayarlar.katman]) katmanDegistir(ayarlar.katman, false);
+ if (ayarlar.katman && (katmanlar[ayarlar.katman] || ayarlar.katman === 'tomtom')) katmanDegistir(ayarlar.katman, false);
+ else katmanDegistir('voyager', false);
  motorRozetGuncelle();
+ trafikKatmaniUygula();
  listeIlceSecenekleriniGuncelle();
  haritayiGuncelle();
  listeyiCiz();
@@ -2173,12 +2237,42 @@
  }
 
  function katmanDegistir(tip, kaydet = true) {
- harita.removeLayer(aktifKatman);
- aktifKatman = katmanlar[tip];
+ let hedef = tip;
+ if (hedef === 'tomtom') {
+ const key = (ayarlar.tomtomKey || '').trim();
+ if (key.length <= 8) {
+ mesajGoster("TomTom haritası için önce Ayarlar'dan ücretsiz TomTom API anahtarınızı girin.");
+ hedef = 'voyager';
+ } else {
+ if (aktifKatman) harita.removeLayer(aktifKatman);
+ tomtomAltlikKatmani = L.tileLayer(
+ `https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}&tileSize=256`,
+ { maxZoom: 19, attribution: '© TomTom' }
+ );
+ aktifKatman = tomtomAltlikKatmani;
  aktifKatman.addTo(harita);
+ }
+ }
+
+ if (hedef !== 'tomtom') {
+ if (!katmanlar[hedef]) hedef = 'voyager';
+ if (aktifKatman) harita.removeLayer(aktifKatman);
+ aktifKatman = katmanlar[hedef];
+ aktifKatman.addTo(harita);
+ }
+
+ if (trafikAkisKatmani && harita.hasLayer(trafikAkisKatmani)) {
+ trafikAkisKatmani.bringToFront();
+ }
+
  document.querySelectorAll('.harita-btn').forEach(b => b.classList.remove('aktif'));
- document.getElementById('btn-' + tip).classList.add('aktif');
- if (kaydet) { ayarlar.katman = tip; kaydetTumVeri(); }
+ const ustBtn = document.getElementById('btn-' + hedef);
+ if (ustBtn) ustBtn.classList.add('aktif');
+
+ const stilSel = document.getElementById('ayar-harita-stil');
+ if (stilSel) stilSel.value = hedef;
+
+ if (kaydet) { ayarlar.katman = hedef; kaydetTumVeri(); }
  }
 
  // --- TEK HÜCRE AKILLI ADRES AYRIŞTIRICI, İL/İLÇE EŞLEŞTİRME & COĞRAFİ SINIR KİLİDİ ---
@@ -6044,6 +6138,8 @@
  document.getElementById('ayar-teslim-gizle').checked = !!ayarlar.teslimGizle;
  document.getElementById('ayar-bolge').value = ayarlar.varsayilanBolge || '';
  document.getElementById('ayar-tomtom-key').value = ayarlar.tomtomKey || '';
+ const stilSelAyar = document.getElementById('ayar-harita-stil');
+ if (stilSelAyar) stilSelAyar.value = ayarlar.katman || 'voyager';
 
  calismaModuUygula(ayarlar.calismaModu || 'ofis', false);
  ayarlarDepoKutusuGuncelle();
@@ -6071,6 +6167,14 @@
  kaydetTumVeri();
  motorRozetGuncelle();
  const yolDegisti = (eskiTomtom !== ayarlar.tomtomKey || eskiBitis !== ayarlar.bitisTip || eskiBas !== ayarlar.baslangicTip);
+ if (eskiTomtom !== ayarlar.tomtomKey) {
+ if (ayarlar.tomtomKey && ayarlar.tomtomKey.trim().length > 8 && !ayarlar.trafikAcik) {
+ ayarlar.trafikAcik = true;
+ kaydetTumVeri();
+ mesajGoster('🚦 TomTom anahtarı kaydedildi! Canlı trafik ve yol çalışması katmanı açıldı.', 4200);
+ }
+ trafikKatmaniUygula();
+ }
  haritayiGuncelle(yolDegisti);
  }
 
@@ -6205,31 +6309,33 @@
  return;
  }
 
- durum.textContent = '🔎 Haritada aranıyor...';
+ durum.textContent = '🔎 Tüm Türkiye genelinde aranıyor (yakın çevre öncelikli)...';
 
  const hedefId = document.getElementById('hizli-ara-hedef-id').value;
  const hedefD = hedefId ? duraklar.find(x => x.id === hedefId) : null;
- const bolgeIl = (hedefD && hedefD.il) || ilAdiTani(ayarlar.varsayilanBolge) || '';
+ const metinIl = ilAdiTani(metin);
+ const bolgeIl = metinIl || (hedefD && hedefD.il) || ilAdiTani(ayarlar.varsayilanBolge) || '';
  const bolgeIlce = (hedefD && hedefD.ilce) || '';
  const merkez = harita.getCenter();
  const biasLat = (hedefD && hedefD.lat) ? hedefD.lat : (sonKonum ? sonKonum.lat : merkez.lat);
  const biasLng = (hedefD && hedefD.lng) ? hedefD.lng : (sonKonum ? sonKonum.lng : merkez.lng);
 
- const tamSorgu = (bolgeIl && !asciiTr(metin).includes(asciiTr(bolgeIl)))
- ? [metin, bolgeIlce && !asciiTr(metin).includes(asciiTr(bolgeIlce)) ? bolgeIlce : '', bolgeIl].filter(Boolean).join(', ')
- : metin;
+ // Nominatim için yakın çevre öncelik kutusu (bounded=1 YOK — yani tüm Türkiye aranır, yakın çevre öne çıkar!)
+ const vb = `${(biasLng - 0.6).toFixed(4)},${(biasLat + 0.5).toFixed(4)},${(biasLng + 0.6).toFixed(4)},${(biasLat - 0.5).toFixed(4)}`;
 
  const bulunanlar = [];
  const gorulen = new Set();
- const ekle = (item) => {
+ const ekle = (item, oncelikliMi = false) => {
  const k = `${item.lat.toFixed(4)}_${item.lng.toFixed(4)}`;
  if (gorulen.has(k)) return;
  gorulen.add(k);
- bulunanlar.push(item);
+ if (oncelikliMi) bulunanlar.unshift(item);
+ else bulunanlar.push(item);
  };
 
+ // 1. Photon: Kullanıcının yazdığı metni OLDUĞU GİBİ tüm Türkiye'de ara (lat/lon sadece yakın öncelik verir, kısıtlamaz!)
  try {
- const pUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(tamSorgu)}&limit=8&lat=${biasLat.toFixed(4)}&lon=${biasLng.toFixed(4)}`;
+ const pUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(metin)}&limit=10&lat=${biasLat.toFixed(4)}&lon=${biasLng.toFixed(4)}`;
  const pRes = await fetchZamanAsimli(pUrl, 6000);
  if (pRes && pRes.ok) {
  const pVeri = await pRes.json();
@@ -6243,8 +6349,8 @@
  ekle({
  baslik, alt: alt || `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
  lat, lng, tip: tipEtiket,
- il: pr.state || bolgeIl,
- ilce: pr.county || pr.city || bolgeIlce,
+ il: pr.state || metinIl || '',
+ ilce: pr.county || pr.city || '',
  mahalle: pr.district || '',
  adres: [pr.street || pr.name || metin, pr.housenumber ? 'No:' + pr.housenumber : ''].filter(Boolean).join(' ')
  });
@@ -6252,9 +6358,10 @@
  }
  } catch (e) {}
 
- if (bulunanlar.length < 4 || manuel) {
+ // 2. Nominatim: Tüm Türkiye genelinde ara (viewbox öncelik verir, bounded=1 olmadığı için başka illeri ASLA elemez!)
+ if (bulunanlar.length < 6 || manuel) {
  try {
- const nUrl = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=tr&accept-language=tr&limit=6&q=${encodeURIComponent(tamSorgu)}`;
+ const nUrl = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=tr&accept-language=tr&limit=8&viewbox=${vb}&q=${encodeURIComponent(metin)}`;
  const nRes = await fetchZamanAsimli(nUrl, 6500);
  if (nRes && nRes.ok) {
  const nListe = await nRes.json();
@@ -6266,8 +6373,8 @@
  ekle({
  baslik, alt: alt || it.display_name,
  lat, lng, tip: mahalleSeviyesiMi(it) ? 'Mahalle/Bölge' : 'Harita Noktası',
- il: a.province || a.state || bolgeIl,
- ilce: a.town || a.city_district || a.county || bolgeIlce,
+ il: a.province || a.state || metinIl || '',
+ ilce: a.town || a.city_district || a.county || '',
  mahalle: a.suburb || a.neighbourhood || a.quarter || '',
  adres: a.road || baslik
  });
@@ -6276,13 +6383,52 @@
  } catch (e) {}
  }
 
- hizliAraSonSonuclar = bulunanlar.slice(0, 10);
+ // 3. Kullanıcı başka il adı yazmadıysa ve hedef durak düzeltiliyorsa yakın bölge destekli ek sonuçları da üstte sun
+ if (!metinIl && bolgeIl && bulunanlar.length < 4) {
+ const yerelSorgu = [metin, bolgeIlce && !asciiTr(metin).includes(asciiTr(bolgeIlce)) ? bolgeIlce : '', bolgeIl].filter(Boolean).join(', ');
+ try {
+ const pUrl2 = `https://photon.komoot.io/api/?q=${encodeURIComponent(yerelSorgu)}&limit=5&lat=${biasLat.toFixed(4)}&lon=${biasLng.toFixed(4)}`;
+ const pRes2 = await fetchZamanAsimli(pUrl2, 5000);
+ if (pRes2 && pRes2.ok) {
+ const pVeri2 = await pRes2.json();
+ (pVeri2.features || []).forEach(f => {
+ const pr = f.properties || {};
+ if (pr.countrycode && pr.countrycode.toUpperCase() !== 'TR') return;
+ const [lng, lat] = f.geometry.coordinates;
+ const baslik = pr.name || pr.street || pr.district || pr.city || 'Konum';
+ const alt = [pr.street && pr.street !== baslik ? pr.street : '', pr.district, pr.county || pr.city, pr.state].filter(Boolean).join(', ');
+ ekle({
+ baslik, alt: alt || `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+ lat, lng, tip: 'Yakın Çevre',
+ il: pr.state || bolgeIl,
+ ilce: pr.county || pr.city || bolgeIlce,
+ mahalle: pr.district || '',
+ adres: pr.street || pr.name || metin
+ }, true);
+ });
+ }
+ } catch (e) {}
+ }
+
+ // Yakın çevre öncelikli sırala (ancak metinde özellikle başka bir il yazıyorsa o ili en üste al!)
+ bulunanlar.sort((a, b) => {
+ if (metinIl) {
+ const aEs = asciiTr(a.il) === asciiTr(metinIl) ? 0 : 1;
+ const bEs = asciiTr(b.il) === asciiTr(metinIl) ? 0 : 1;
+ if (aEs !== bEs) return aEs - bEs;
+ }
+ const da = mesafeKm(biasLat, biasLng, a.lat, a.lng);
+ const db = mesafeKm(biasLat, biasLng, b.lat, b.lng);
+ return da - db;
+ });
+
+ hizliAraSonSonuclar = bulunanlar.slice(0, 12);
  if (hizliAraSonSonuclar.length === 0) {
- durum.textContent = 'Sonuç bulunamadı. Mahalle/ilçe adını ekleyip tekrar deneyin veya haritadan Taşı ile işaretleyin.';
+ durum.textContent = 'Sonuç bulunamadı. İlçe veya il adını ekleyip tekrar deneyin.';
  alan.innerHTML = '';
  return;
  }
- durum.textContent = `${hizliAraSonSonuclar.length} sonuç bulundu — seçmek için dokunun:`;
+ durum.textContent = `${hizliAraSonSonuclar.length} sonuç bulundu (tüm Türkiye, yakın öncelikli) — seçmek için dokunun:`;
  hizliAraSonuclariCiz();
  }
 
@@ -6404,50 +6550,259 @@
  });
  });
 
+ // --- TOMTOM CANLI TRAFİK AKIŞI & YOL ÇALIŞMASI / KAZA UYARI MOTORU ---
+ let sonTrafikOlaylari = [];
+ let rotaUstundekiOlaylar = [];
+ let trafikOlayZamanlayici = null;
+ let trafikOdakIdx = 0;
+
+ function trafikOlayBilgi(cat) {
+ const c = Number(cat) || 0;
+ if (c === 9) return { ikon: '🚧', ad: 'Yol Çalışması', kapali: false };
+ if (c === 8) return { ikon: '⛔', ad: 'Yol Kapalı', kapali: true };
+ if (c === 7) return { ikon: '⚠️', ad: 'Şerit Kapalı', kapali: false };
+ if (c === 1) return { ikon: '💥', ad: 'Trafik Kazası', kapali: true };
+ if (c === 6) return { ikon: '🚗', ad: 'Trafik Yoğunluğu', kapali: false };
+ if (c === 14) return { ikon: '🔧', ad: 'Arızalı Araç', kapali: false };
+ return { ikon: '⚠️', ad: 'Yol Uyarısı', kapali: false };
+ }
+
+ function noktaRotayaYakinMi(lat, lng) {
+ const esikKm = 0.35; // Rota çizgisine 350m mesafe içindeyse uyar!
+ if (sonYolVerisi && Array.isArray(sonYolVerisi.coords) && sonYolVerisi.coords.length >= 2) {
+ const adim = Math.max(1, Math.floor(sonYolVerisi.coords.length / 180));
+ for (let i = 0; i < sonYolVerisi.coords.length; i += adim) {
+ const pt = sonYolVerisi.coords[i];
+ if (mesafeKm(lat, lng, pt[0], pt[1]) <= esikKm) return true;
+ }
+ }
+ const bekleyen = duraklar.filter(d => d.durum !== 'teslim' && d.lat && d.lng && haritaFiltreliDurakMi(d));
+ for (const d of bekleyen) {
+ if (mesafeKm(lat, lng, d.lat, d.lng) <= 0.45) return true;
+ }
+ return false;
+ }
+
+ function trafikUyariBantGuncelle() {
+ const bant = document.getElementById('trafik-uyari-bant');
+ if (!bant) return;
+ if (!ayarlar.trafikAcik || rotaUstundekiOlaylar.length === 0) {
+ bant.classList.remove('goster');
+ return;
+ }
+ const calismaSayi = rotaUstundekiOlaylar.filter(o => o.cat === 9 || o.cat === 8 || o.cat === 7).length;
+ const metin = calismaSayi > 0
+ ? `🚧 Rota yakınında ${calismaSayi} yol çalışması/kapanma (toplam ${rotaUstundekiOlaylar.length} uyarı) — Göster`
+ : `🚦 Rota yakınında ${rotaUstundekiOlaylar.length} trafik yoğunluğu/kaza uyarısı — Göster`;
+ bant.textContent = metin;
+ bant.classList.add('goster');
+ }
+
+ function trafikOlayinaOdaklan() {
+ if (rotaUstundekiOlaylar.length === 0) return;
+ const olay = rotaUstundekiOlaylar[trafikOdakIdx % rotaUstundekiOlaylar.length];
+ trafikOdakIdx++;
+ harita.setView([olay.lat, olay.lng], Math.max(harita.getZoom(), 15));
+ if (olay.marker) olay.marker.openPopup();
+ }
+
+ async function trafikOlaylariniGuncelle() {
+ const key = (ayarlar.tomtomKey || '').trim();
+ trafikOlayKatmani.clearLayers();
+ sonTrafikOlaylari = [];
+ rotaUstundekiOlaylar = [];
+
+ if (!ayarlar.trafikAcik || key.length <= 8) {
+ trafikUyariBantGuncelle();
+ return;
+ }
+ if (harita.getZoom() < 9) {
+ trafikUyariBantGuncelle();
+ return;
+ }
+
+ // TomTom Incidents max 10.000 km² bbox sınırını aşmamak için ekran kutusunu güvenli boyutta tut
+ const b = harita.getBounds();
+ const c = harita.getCenter();
+ const minLat = Math.max(b.getSouth(), c.lat - 0.42);
+ const maxLat = Math.min(b.getNorth(), c.lat + 0.42);
+ const minLng = Math.max(b.getWest(), c.lng - 0.42);
+ const maxLng = Math.min(b.getEast(), c.lng + 0.42);
+ const bbox = `${minLng.toFixed(5)},${minLat.toFixed(5)},${maxLng.toFixed(5)},${maxLat.toFixed(5)}`;
+ const fields = '{incidents{type,geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,events{description,code},from,to,length,delay}}}';
+
+ try {
+ const url = `https://api.tomtom.com/traffic/services/5/incidentDetails?key=${encodeURIComponent(key)}&bbox=${bbox}&fields=${encodeURIComponent(fields)}&language=tr-TR&timeValidityFilter=present`;
+ const res = await fetchZamanAsimli(url, 8000);
+ if (!res || !res.ok) return;
+ const veri = await res.json();
+ const liste = veri.incidents || [];
+
+ liste.slice(0, 80).forEach(inc => {
+ const g = inc.geometry || {};
+ const p = inc.properties || {};
+ let lat = null, lng = null;
+ if (g.type === 'Point' && Array.isArray(g.coordinates)) {
+ lng = g.coordinates[0]; lat = g.coordinates[1];
+ } else if (g.type === 'LineString' && Array.isArray(g.coordinates) && g.coordinates.length > 0) {
+ const orta = g.coordinates[Math.floor(g.coordinates.length / 2)];
+ lng = orta[0]; lat = orta[1];
+ }
+ if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+ const cat = p.iconCategory || 0;
+ const bilgi = trafikOlayBilgi(cat);
+ const aciklama = (p.events && p.events[0] && p.events[0].description) ? p.events[0].description : bilgi.ad;
+ const guzergah = [p.from, p.to].filter(Boolean).join(' → ');
+ const gecikmeDk = p.delay ? Math.max(1, Math.round(p.delay / 60)) : 0;
+
+ const ikon = L.divIcon({
+ className: '',
+ html: `<div class="trafik-olay-pin ${bilgi.kapali ? 'kapali' : ''}">${bilgi.ikon}</div>`,
+ iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14]
+ });
+
+ const popupHtml = `
+ <div style="min-width:200px; font-family:inherit;">
+ <div style="font-weight:800; font-size:13px; color:#9a3412; margin-bottom:3px;">${bilgi.ikon} ${esc(bilgi.ad)}</div>
+ <div style="font-size:12px; color:#1e293b; font-weight:600; margin-bottom:4px;">${esc(aciklama)}</div>
+ ${guzergah ? `<div style="font-size:11.5px; color:#475569; margin-bottom:3px;">📍 ${esc(guzergah)}</div>` : ''}
+ ${gecikmeDk ? `<div style="font-size:11.5px; color:#b91c1c; font-weight:700;">⏱️ Tahmini gecikme: ~${gecikmeDk} dk</div>` : ''}
+ </div>
+ `;
+ const m = L.marker([lat, lng], { icon: ikon, zIndexOffset: 300 }).bindPopup(popupHtml).addTo(trafikOlayKatmani);
+ const kayit = { lat, lng, cat, aciklama, marker: m };
+ sonTrafikOlaylari.push(kayit);
+ if (noktaRotayaYakinMi(lat, lng)) rotaUstundekiOlaylar.push(kayit);
+ });
+ } catch (e) {}
+
+ trafikUyariBantGuncelle();
+ }
+
+ function trafikKatmaniUygula() {
+ const btn = document.getElementById('btn-trafik');
+ const key = (ayarlar.tomtomKey || '').trim();
+
+ if (trafikAkisKatmani) {
+ harita.removeLayer(trafikAkisKatmani);
+ trafikAkisKatmani = null;
+ }
+ trafikOlayKatmani.clearLayers();
+ rotaUstundekiOlaylar = [];
+
+ if (ayarlar.trafikAcik && key.length > 8) {
+ trafikAkisKatmani = L.tileLayer(
+ `https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}&tileSize=256`,
+ { maxZoom: 19, opacity: 0.88, zIndex: 420, attribution: '© TomTom Traffic' }
+ ).addTo(harita);
+ if (btn) btn.classList.add('trafik-aktif');
+ trafikOlaylariniGuncelle();
+ } else {
+ if (btn) btn.classList.remove('trafik-aktif');
+ trafikUyariBantGuncelle();
+ }
+ }
+
+ function trafikToggle() {
+ const key = (ayarlar.tomtomKey || '').trim();
+ if (key.length <= 8) {
+ mesajGoster('🚦 Canlı trafik ve yol çalışması için Ayarlar\'daki TomTom API kutusuna ücretsiz anahtarınızı girin.', 4500);
+ ayarlarAc();
+ setTimeout(() => {
+ const el = document.getElementById('ayar-tomtom-key');
+ if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); }
+ }, 260);
+ return;
+ }
+ ayarlar.trafikAcik = !ayarlar.trafikAcik;
+ kaydetTumVeri();
+ trafikKatmaniUygula();
+ mesajGoster(ayarlar.trafikAcik ? '🚦 Canlı trafik (yeşil/turuncu/kırmızı) ve yol çalışması uyarıları açıldı.' : '🚦 Canlı trafik katmanı kapatıldı.');
+ }
+
+ harita.on('moveend', () => {
+ if (!ayarlar.trafikAcik || (ayarlar.tomtomKey || '').trim().length <= 8) return;
+ clearTimeout(trafikOlayZamanlayici);
+ trafikOlayZamanlayici = setTimeout(() => trafikOlaylariniGuncelle(), 1600);
+ });
+
+ // --- LİSTE ÇEKMECESİNİ HERHANGİ BİR YERİNDEN AŞAĞI İTEREK KAPATMA ---
  (function listeCekmeceKaydirmaBagla() {
  const modal = document.getElementById('modal-liste');
  const panel = modal ? modal.querySelector('.panel') : null;
- const tutamac = document.getElementById('liste-tutamac');
- const baslik = modal ? modal.querySelector('.panel-baslik') : null;
- if (!panel) return;
+ const govde = panel ? panel.querySelector('.panel-govde') : null;
+ if (!panel || !govde) return;
 
  let basY = null;
+ let basX = null;
+ let basZaman = 0;
  let farkY = 0;
+ let cekmeAktif = false;
+ let basliktanMi = false;
 
- const basla = (e) => {
+ panel.addEventListener('touchstart', (e) => {
  if (window.innerWidth >= 960) return;
- if (e.target.closest('button, input, select')) return;
+ if (!e.touches || e.touches.length !== 1) return;
+ // Sıralama tutamacına veya metin/seçim kutusuna dokunuluyorsa kapatma hareketini başlatma
+ if (e.target.closest('.surukle-tutamac, input, select, textarea')) return;
+
+ basliktanMi = !!e.target.closest('.cekmece-tutamac-alan, .panel-baslik');
+ // Liste gövdesindeysek sadece liste en tepedeyken aşağı çekmeye izin ver
+ if (!basliktanMi && govde.scrollTop > 2) return;
+
  basY = e.touches[0].clientY;
+ basX = e.touches[0].clientX;
+ basZaman = Date.now();
  farkY = 0;
- panel.style.transition = 'none';
- };
- const surukle = (e) => {
- if (basY === null) return;
- farkY = e.touches[0].clientY - basY;
- if (farkY > 0) {
- panel.style.transform = `translateY(${farkY}px)`;
+ cekmeAktif = false;
+ }, { passive: true });
+
+ panel.addEventListener('touchmove', (e) => {
+ if (basY === null || !e.touches || e.touches.length !== 1) return;
+ const dy = e.touches[0].clientY - basY;
+ const dx = Math.abs(e.touches[0].clientX - basX);
+
+ // Yatay hareket daha baskınsa iptal et
+ if (!cekmeAktif && dx > Math.abs(dy) && dx > 12) {
+ basY = null;
+ return;
  }
- };
+
+ // Yukarı kaydırma (listeyi aşağı indirme) yapıyorsa normal scroll'a bırak
+ if (!cekmeAktif && dy < 0) {
+ if (!basliktanMi) basY = null;
+ return;
+ }
+
+ // Aşağı çekme eşiği geçildiğinde paneli parmakla birlikte indir
+ if (dy > 8 && (basliktanMi || govde.scrollTop <= 1)) {
+ cekmeAktif = true;
+ farkY = dy;
+ panel.style.transition = 'none';
+ panel.style.transform = `translateY(${farkY}px)`;
+ if (e.cancelable) e.preventDefault();
+ }
+ }, { passive: false });
+
  const bitir = () => {
  if (basY === null) return;
+ const hiz = farkY / Math.max(1, Date.now() - basZaman);
  panel.style.transition = 'transform 0.2s ease';
- if (farkY > 60) {
+ if (cekmeAktif && (farkY > 65 || (farkY > 28 && hiz > 0.35))) {
  panel.style.transform = '';
  modalKapat('modal-liste');
  } else {
  panel.style.transform = '';
  }
  basY = null;
+ basX = null;
  farkY = 0;
+ cekmeAktif = false;
  };
 
- [tutamac, baslik].forEach(el => {
- if (!el) return;
- el.addEventListener('touchstart', basla, { passive: true });
- el.addEventListener('touchmove', surukle, { passive: true });
- el.addEventListener('touchend', bitir);
- el.addEventListener('touchcancel', bitir);
- });
+ panel.addEventListener('touchend', bitir);
+ panel.addEventListener('touchcancel', bitir);
  })();
 
  // --- ÇEVRİMDIŞI DURUM & SERVICE WORKER (sw.js) + OTOMATİK GÜNCELLEME BİLDİRİMİ ---
