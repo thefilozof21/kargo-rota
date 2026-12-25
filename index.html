@@ -406,7 +406,7 @@
  padding: 2px 6px;
  border-radius: 6px;
  white-space: nowrap;
- max-width: 150px;
+ max-width: 195px;
  overflow: hidden;
  text-overflow: ellipsis;
  pointer-events: none;
@@ -1368,7 +1368,7 @@
  <!-- Üst Kontrol Çubuğu -->
  <div class="ust-bar">
  <div class="logo">
- 📦 <span class="logo-metin-gizle">Rota</span> <span class="motor-rozet" id="motor-rozet">OSRM</span> <span class="surum-rozet" id="surum-rozet">v4.6</span>
+ 📦 <span class="logo-metin-gizle">Rota</span> <span class="motor-rozet" id="motor-rozet">OSRM</span> <span class="surum-rozet" id="surum-rozet">v4.7</span>
  </div>
  <div class="ust-sag">
  <button class="gorunum-ust-btn" onclick="gorunumAc()" title="Harita Stili ve Trafik Uyarı Filtreleri">
@@ -1641,6 +1641,10 @@
  <div class="panel-govde">
  <div id="excel-ayar-bolumu">
  <div class="onizleme-kutu" id="excel-ozet"></div>
+ <label class="tik-satir" style="background:var(--input-bg); border:1px solid var(--card-border); padding:8px 10px; border-radius:10px; margin-bottom:10px;">
+ <input type="checkbox" id="excel-baslik-var-tik" checked onchange="excelBaslikModuDegisti()">
+ <span>📋 İlk satır sütun başlığıdır (Başlıksız Excel'de otomatik kapanır, 1. müşteri kaybolmaz)</span>
+ </label>
 
  <div class="form-grup" id="excel-sayfa-grup" style="display:none;">
  <label>📑 Excel Sayfası Seçin</label>
@@ -1941,7 +1945,7 @@
  <div class="panel">
  <div class="panel-baslik">
  <div class="panel-baslik-sol">
- <h3>⚙️ Ayarlar (v4.6)</h3>
+ <h3>⚙️ Ayarlar (v4.7)</h3>
  <div class="panel-alt-yazi">Tema, çalışma modu, rota, şablonlar ve ekip hafızası</div>
  </div>
  <button class="kapat-btn" onclick="modalKapat('modal-ayarlar')">×</button>
@@ -2107,7 +2111,7 @@
  </div>
 
  <div class="onizleme-kutu">
- <b>Pin Renkleri (v4.6):</b> 🟢 Kesin Konum · 💠 Hafızadan · 🟠 Yaklaşık / Mahalle Mrk. · 🔴 Konumsuz (Listede) · 🟣⭐ Öncelikli · ⚪ Teslim · 🟤✕ Ulaşılamadı
+ <b>Pin Renkleri (v4.7):</b> 🟢 Kesin Konum · 💠 Hafızadan · 🟠 Yaklaşık / Mahalle Mrk. · 🔴 Konumsuz (Listede) · 🟣⭐ Öncelikli · ⚪ Teslim · 🟤✕ Ulaşılamadı
  </div>
 
  <button class="ikincil-btn" onclick="tumGizliPinleriGeriGetir()">👁️ Haritadan Kaldırılan Tüm Pinleri Geri Göster</button>
@@ -3021,10 +3025,14 @@
 
  // 4. Kat / Daire / Blok bilgilerini notlara ayır
  const icDetaylar = [];
+ const icEkle = (v) => {
+ const temiz = String(v || '').trim();
+ if (temiz && !icDetaylar.some(x => x.toLowerCase() === temiz.toLowerCase())) icDetaylar.push(temiz);
+ };
  let calisma = metin;
- calisma = calisma.replace(/\b([a-zA-Z0-9]{1,3}\s*blok)\b/ig, (m) => { icDetaylar.push(m.trim()); return ' '; });
- calisma = calisma.replace(/\b(?:kat|k)\s*[:.\-]?\s*(\d{1,2})\b/ig, (_, k) => { icDetaylar.push('K:' + k); return ' '; });
- calisma = calisma.replace(/\b(?:daire\s*no|daire|d|iç\s*kapı\s*no|ic\s*kapi\s*no|iç\s*kapı|ic\s*kapi)\s*[:.\-]?\s*(\d{1,3}[a-zA-Z]?)\b/ig, (_, d) => { icDetaylar.push('D:' + d); return ' '; });
+ calisma = calisma.replace(/\b([a-zA-Z0-9]{1,3}\s*blok)\b/ig, (m) => { icEkle(m); return ' '; });
+ calisma = calisma.replace(/\b(?:kat|k)\s*[:.\-]?\s*(\d{1,2})\b/ig, (_, k) => { icEkle('K:' + k); return ' '; });
+ calisma = calisma.replace(/\b(?:daire\s*no|daire|d|iç\s*kapı\s*no|ic\s*kapi\s*no|iç\s*kapı|ic\s*kapi)\s*[:.\-]?\s*(\d{1,3}[a-zA-Z]?)\b/ig, (_, d) => { icEkle('D:' + d); return ' '; });
  if (icDetaylar.length) notParcalari.unshift(icDetaylar.join(' '));
  sonuc.not = notParcalari.join(' · ');
 
@@ -4099,11 +4107,13 @@
  function pinEtiketMetni(d) {
  const mod = ayarlar.etiketModu || 'ad';
  if (mod === 'yok') return '';
- if (mod === 'ad') return d.ad || d.mahalle || '';
+ const kisaMah = d.mahalle ? d.mahalle.replace(/\s*Mahallesi$/i, ' Mah.') : '';
+ if (mod === 'ad') return d.ad || kisaMah || '';
+ if (mod === 'ad_mahalle') return [d.ad, kisaMah].filter(Boolean).join(' - ');
  if (mod === 'mahalle') return d.mahalle || d.ilce || '';
  if (mod === 'ilce') return d.ilce || '';
- if (mod === 'ilce_mahalle') return [d.ilce, d.mahalle].filter(Boolean).join(' / ');
- if (mod === 'mahalle_ad') return [d.mahalle, d.ad].filter(Boolean).join(' · ');
+ if (mod === 'ilce_mahalle') return [d.ilce, kisaMah].filter(Boolean).join(' / ');
+ if (mod === 'mahalle_ad') return [kisaMah, d.ad].filter(Boolean).join(' · ');
  if (mod === 'not') return d.not || '';
  if (mod.startsWith('excel:')) {
  const baslik = mod.slice(6);
@@ -4543,7 +4553,8 @@
  // --- GERÇEK YOL MATRİSİ İLE OPTİMİZASYON (OSRM TABLE + 2-OPT + ⭐ ÖNCELİK KİLİDİ) ---
  async function tomtomSureMatrisiAl(koordinatlar) {
  const key = (ayarlar.tomtomKey || '').trim();
- if (key.length <= 8 || koordinatlar.length < 2 || koordinatlar.length > 35) return null;
+ // TomTom Matrix v2 senkron endpoint en fazla 100 hücre (10x10) destekler; üstünde OSRM hibrit matrise geçer
+ if (key.length <= 8 || koordinatlar.length < 2 || koordinatlar.length > 10) return null;
  try {
  const noktalar = koordinatlar.map(p => ({ point: { latitude: Number(p.lat.toFixed(6)), longitude: Number(p.lng.toFixed(6)) } }));
  const govde = {
@@ -4568,9 +4579,13 @@
  const mat = Array.from({ length: n }, () => Array(n).fill(null));
  hucreler.forEach(item => {
  const o = item.originIndex, d = item.destinationIndex;
- const sure = item.routeSummary && typeof item.routeSummary.travelTimeInSeconds === 'number'
- ? item.routeSummary.travelTimeInSeconds : null;
- if (o >= 0 && o < n && d >= 0 && d < n) mat[o][d] = sure;
+ const rs = item.routeSummary;
+ if (rs && typeof rs.travelTimeInSeconds === 'number') {
+ const sure = rs.travelTimeInSeconds;
+ const km = (typeof rs.lengthInMeters === 'number') ? (rs.lengthInMeters / 1000) : 0;
+ // Hibrit maliyet: gerçek sürüş süresi + yol mesafesi ağırlığı (yakın komşuyu atlamayı önler!)
+ if (o >= 0 && o < n && d >= 0 && d < n) mat[o][d] = sure * 0.5 + km * 90;
+ }
  });
  return mat;
  } catch (e) { return null; }
@@ -4580,65 +4595,191 @@
  if (koordinatlar.length < 2 || koordinatlar.length > 65) return null;
  try {
  const str = koordinatlar.map(p => `${p.lng.toFixed(5)},${p.lat.toFixed(5)}`).join(';');
- const url = `https://router.project-osrm.org/table/v1/driving/${str}?annotations=duration`;
- const res = await fetchZamanAsimli(url, 9000);
+ const url = `https://router.project-osrm.org/table/v1/driving/${str}?annotations=duration,distance`;
+ const res = await fetchZamanAsimli(url, 9500);
  if (!res || !res.ok) return null;
  const veri = await res.json();
- if (veri.code === 'Ok' && Array.isArray(veri.durations)) return veri.durations;
+ if (veri.code === 'Ok' && Array.isArray(veri.durations)) {
+ const dur = veri.durations;
+ const dist = Array.isArray(veri.distances) ? veri.distances : null;
+ const n = dur.length;
+ const mat = Array.from({ length: n }, () => Array(n).fill(null));
+ for (let i = 0; i < n; i++) {
+ for (let j = 0; j < n; j++) {
+ const s = dur[i] ? dur[i][j] : null;
+ const m = (dist && dist[i]) ? dist[i][j] : null;
+ if (typeof s === 'number' && s !== null) {
+ const km = (typeof m === 'number' && m !== null) ? (m / 1000) : 0;
+ // Süre + yol mesafesi hibrit skoru: yakın sokaklardaki durakları sıranın ilerisine atmaz!
+ mat[i][j] = dist ? (s * 0.45 + km * 95) : s;
+ }
+ }
+ }
+ return mat;
+ }
  } catch (e) {}
  return null;
+ }
+
+ function rotaToplamMaliyet(sirali, baslangicIdx, bitisIdx, maliyetFn) {
+ if (!sirali.length) return 0;
+ let toplam = (baslangicIdx !== null && baslangicIdx !== undefined) ? maliyetFn(baslangicIdx, sirali[0]) : 0;
+ for (let i = 0; i < sirali.length - 1; i++) {
+ toplam += maliyetFn(sirali[i], sirali[i + 1]);
+ }
+ if (bitisIdx !== null && bitisIdx !== undefined) {
+ toplam += maliyetFn(sirali[sirali.length - 1], bitisIdx);
+ }
+ return toplam;
+ }
+
+ function rotaCilala(baslangicSira, baslangicIdx, bitisIdx, maliyetFn) {
+ let seq = [...baslangicSira];
+ let curCost = rotaToplamMaliyet(seq, baslangicIdx, bitisIdx, maliyetFn);
+
+ for (let tur = 0; tur < 80; tur++) {
+ let iyilesti = false;
+
+ // 1. Or-opt (1, 2 veya 3 ardışık durağı koparıp rotadaki en yakın doğru yere taşıma — tek yönlü/bölünmüş yollarda yakın durağı geride bırakmaz!)
+ for (const blk of [1, 2, 3]) {
+ if (seq.length <= blk) continue;
+ let i = 0;
+ while (i <= seq.length - blk) {
+ const parca = seq.slice(i, i + blk);
+ const kalan = [...seq.slice(0, i), ...seq.slice(i + blk)];
+ let enIyiPos = -1;
+ let enIyiMaliyet = curCost - 0.5;
+
+ for (let pos = 0; pos <= kalan.length; pos++) {
+ if (pos === i) continue;
+ const aday = [...kalan.slice(0, pos), ...parca, ...kalan.slice(pos)];
+ const m = rotaToplamMaliyet(aday, baslangicIdx, bitisIdx, maliyetFn);
+ if (m < enIyiMaliyet) {
+ enIyiMaliyet = m;
+ enIyiPos = pos;
+ }
+ }
+
+ if (enIyiPos !== -1) {
+ seq = [...kalan.slice(0, enIyiPos), ...parca, ...kalan.slice(enIyiPos)];
+ curCost = enIyiMaliyet;
+ iyilesti = true;
+ } else {
+ i++;
+ }
+ }
+ }
+
+ // 2. 2-opt (çapraz kesişen yolları açar)
+ for (let i = 0; i < seq.length - 1; i++) {
+ for (let j = i + 1; j < seq.length; j++) {
+ const aday = [...seq.slice(0, i), ...seq.slice(i, j + 1).reverse(), ...seq.slice(j + 1)];
+ const m = rotaToplamMaliyet(aday, baslangicIdx, bitisIdx, maliyetFn);
+ if (m + 0.5 < curCost) {
+ seq = aday;
+ curCost = m;
+ iyilesti = true;
+ }
+ }
+ }
+
+ // 3. Doğrudan İkili Yer Değiştirme (asimetrik yollar için)
+ if (seq.length <= 55) {
+ for (let i = 0; i < seq.length - 1; i++) {
+ for (let j = i + 1; j < seq.length; j++) {
+ const aday = [...seq];
+ const tmp = aday[i]; aday[i] = aday[j]; aday[j] = tmp;
+ const m = rotaToplamMaliyet(aday, baslangicIdx, bitisIdx, maliyetFn);
+ if (m + 0.5 < curCost) {
+ seq = aday;
+ curCost = m;
+ iyilesti = true;
+ }
+ }
+ }
+ }
+
+ if (!iyilesti) break;
+ }
+
+ return { seq, cost: curCost };
  }
 
  function grupOptimizeEt(indeksler, baslangicIdx, bitisIdx, maliyetFn) {
  if (indeksler.length <= 1) return [...indeksler];
 
+ const adaylar = [];
+
+ // Aday 1: En Yakın Komşu (Nearest Neighbor)
+ const nnUret = (ilkNode = null) => {
  const kalan = [...indeksler];
  const sirali = [];
  let mevcut = baslangicIdx;
-
+ if (ilkNode !== null) {
+ const p = kalan.indexOf(ilkNode);
+ if (p !== -1) {
+ sirali.push(kalan.splice(p, 1)[0]);
+ mevcut = ilkNode;
+ }
+ }
  while (kalan.length > 0) {
- let enIyiPos = 0;
- let enKisa = Infinity;
+ let enIyiPos = 0, enKisa = Infinity;
  for (let i = 0; i < kalan.length; i++) {
- const c = maliyetFn(mevcut, kalan[i]);
+ const c = (mevcut !== null && mevcut !== undefined) ? maliyetFn(mevcut, kalan[i]) : 0;
  if (c < enKisa) { enKisa = c; enIyiPos = i; }
  }
  const secilen = kalan.splice(enIyiPos, 1)[0];
  sirali.push(secilen);
  mevcut = secilen;
  }
+ return sirali;
+ };
 
- if (sirali.length >= 3) {
- let iyilesti = true;
- let tur = 0;
- while (iyilesti && tur < 60) {
- iyilesti = false;
- tur++;
- for (let i = 0; i < sirali.length - 1; i++) {
- for (let j = i + 1; j < sirali.length; j++) {
- const onceki = i === 0 ? baslangicIdx : sirali[i - 1];
- const sonraki = (j === sirali.length - 1) ? bitisIdx : sirali[j + 1];
-
- let eskiMaliyet = maliyetFn(onceki, sirali[i]);
- let yeniMaliyet = maliyetFn(onceki, sirali[j]);
- for (let k = i; k < j; k++) {
- eskiMaliyet += maliyetFn(sirali[k], sirali[k + 1]);
- yeniMaliyet += maliyetFn(sirali[j - (k - i)], sirali[j - (k - i) - 1]);
- }
- if (sonraki !== null) {
- eskiMaliyet += maliyetFn(sirali[j], sonraki);
- yeniMaliyet += maliyetFn(sirali[i], sonraki);
- }
-
- if (yeniMaliyet + 0.5 < eskiMaliyet) {
- sirali.splice(i, j - i + 1, ...sirali.slice(i, j + 1).reverse());
- iyilesti = true;
+ // Aday 2: En Ucuz Araya Ekleme (Cheapest Insertion — yakın mahalle kümelerini dağıtmadan toplar!)
+ const ciUret = () => {
+ const kalan = [...indeksler];
+ let ilkPos = 0, enKisa = Infinity;
+ if (baslangicIdx !== null && baslangicIdx !== undefined) {
+ for (let i = 0; i < kalan.length; i++) {
+ const c = maliyetFn(baslangicIdx, kalan[i]);
+ if (c < enKisa) { enKisa = c; ilkPos = i; }
  }
  }
+ const sirali = [kalan.splice(ilkPos, 1)[0]];
+ while (kalan.length > 0) {
+ let bestDelta = Infinity, bestIdx = 0, bestPos = 0;
+ for (let ki = 0; ki < kalan.length; ki++) {
+ const node = kalan[ki];
+ for (let pos = 0; pos <= sirali.length; pos++) {
+ const prevN = pos === 0 ? baslangicIdx : sirali[pos - 1];
+ const nextN = pos === sirali.length ? bitisIdx : sirali[pos];
+ const eskiC = (prevN !== null && prevN !== undefined && nextN !== null && nextN !== undefined) ? maliyetFn(prevN, nextN) : 0;
+ const yeniC = ((prevN !== null && prevN !== undefined) ? maliyetFn(prevN, node) : 0)
+ + ((nextN !== null && nextN !== undefined) ? maliyetFn(node, nextN) : 0);
+ const delta = yeniC - eskiC;
+ if (delta < bestDelta) { bestDelta = delta; bestIdx = ki; bestPos = pos; }
  }
  }
+ sirali.splice(bestPos, 0, kalan.splice(bestIdx, 1)[0]);
  }
  return sirali;
+ };
+
+ if (baslangicIdx !== null && baslangicIdx !== undefined) {
+ adaylar.push(nnUret());
+ adaylar.push(ciUret());
+ } else {
+ // Sabit başlangıç/GPS yoksa: en iyi başlangıç ucunu otomatik bul (rastgele Excel 1. satırına kilitlenme!)
+ const denenecek = indeksler.slice(0, Math.min(indeksler.length, 12));
+ denenecek.forEach(bas => adaylar.push(nnUret(bas)));
+ }
+
+ let enIyi = null;
+ for (const aday of adaylar) {
+ const res = rotaCilala(aday, baslangicIdx, bitisIdx, maliyetFn);
+ if (!enIyi || res.cost < enIyi.cost) enIyi = res;
+ }
+ return enIyi ? enIyi.seq : [...indeksler];
  }
 
  async function rotaOptimizeEt(listedenGeldi = false, sessiz = false) {
@@ -4658,44 +4799,50 @@
  if (gps) bas = { lat: gps.lat, lng: gps.lng, tip: 'gps' };
  else bas = baslangicKoordinatiBul();
  } else if (!sessiz) {
- mesajGoster('Gerçek yol ağına göre en kısa rota hesaplanıyor...');
+ mesajGoster('Gerçek yol ve mesafeye göre en yakın rota hesaplanıyor...');
  }
 
- const basNokta = bas || { lat: bekleyenKonumlu[0].lat, lng: bekleyenKonumlu[0].lng, tip: 'ilk' };
- const donusVar = (ayarlar.bitisTip === 'donus' && !!bas);
+ const basVar = !!bas;
+ const donusVar = (ayarlar.bitisTip === 'donus' && basVar);
 
- const dugumler = [basNokta, ...bekleyenKonumlu.map(d => ({ lat: d.lat, lng: d.lng }))];
+ const dugumler = basVar
+ ? [bas, ...bekleyenKonumlu.map(d => ({ lat: d.lat, lng: d.lng }))]
+ : bekleyenKonumlu.map(d => ({ lat: d.lat, lng: d.lng }));
+
  let tomtomMatrisKullanildi = false;
  let matris = await tomtomSureMatrisiAl(dugumler);
  if (matris) tomtomMatrisKullanildi = true;
  else matris = await osrmSureMatrisiAl(dugumler);
 
  const maliyetFn = (i, j) => {
+ if (i === j) return 0;
  if (matris && matris[i] && typeof matris[i][j] === 'number' && matris[i][j] !== null) {
  return matris[i][j];
  }
- return mesafeKm(dugumler[i].lat, dugumler[i].lng, dugumler[j].lat, dugumler[j].lng) * 120;
+ return mesafeKm(dugumler[i].lat, dugumler[i].lng, dugumler[j].lat, dugumler[j].lng) * 145;
  };
 
+ const ofset = basVar ? 1 : 0;
+ const basIdx = basVar ? 0 : null;
  const oncelikliIdxler = [];
  const normalIdxler = [];
  bekleyenKonumlu.forEach((d, i) => {
- if (d.oncelikli) oncelikliIdxler.push(i + 1);
- else normalIdxler.push(i + 1);
+ if (d.oncelikli) oncelikliIdxler.push(i + ofset);
+ else normalIdxler.push(i + ofset);
  });
 
  let siraliOncelikli = [];
  let siraliNormal = [];
 
  if (oncelikliIdxler.length > 0) {
- siraliOncelikli = grupOptimizeEt(oncelikliIdxler, 0, null, maliyetFn);
+ siraliOncelikli = grupOptimizeEt(oncelikliIdxler, basIdx, null, maliyetFn);
  const sonOncelikli = siraliOncelikli[siraliOncelikli.length - 1];
  siraliNormal = grupOptimizeEt(normalIdxler, sonOncelikli, donusVar ? 0 : null, maliyetFn);
  } else {
- siraliNormal = grupOptimizeEt(normalIdxler, 0, donusVar ? 0 : null, maliyetFn);
+ siraliNormal = grupOptimizeEt(normalIdxler, basIdx, donusVar ? 0 : null, maliyetFn);
  }
 
- const tumSiraliDuraklar = [...siraliOncelikli, ...siraliNormal].map(idx => bekleyenKonumlu[idx - 1]);
+ const tumSiraliDuraklar = [...siraliOncelikli, ...siraliNormal].map(idx => bekleyenKonumlu[idx - ofset]);
 
  duraklar = [...tumSiraliDuraklar, ...digerleri, ...teslimEdilenler];
  ayarlar.rotaCizgiGoster = true;
@@ -4708,7 +4855,7 @@
  if (bas) sinirNoktalar.push([bas.lat, bas.lng]);
  harita.fitBounds(sinirNoktalar, { padding: [55, 55], maxZoom: 15 });
 
- const motorBilgi = tomtomMatrisKullanildi ? 'canlı trafiğe göre (TomTom)' : (matris ? 'gerçek yol süresine göre' : 'en yakın mesafeye göre');
+ const motorBilgi = tomtomMatrisKullanildi ? 'canlı trafik + mesafeye göre (TomTom)' : (matris ? 'gerçek yol + mesafeye göre' : 'en yakın mesafeye göre');
  const oncelikNot = oncelikliIdxler.length > 0 ? ` (${oncelikliIdxler.length} öncelikli başa kilitlendi)` : '';
  mesajGoster(`Rota ${tumSiraliDuraklar.length} durak için ${motorBilgi} optimize edildi${oncelikNot}.`, 4200);
  }
@@ -5133,7 +5280,7 @@
  return -1;
  }
 
- function secenekleriDoldur(selectId, basliklar, varsayilanIdx, bosOlsunMu) {
+ function secenekleriDoldur(selectId, basliklar, varsayilanIdx, bosOlsunMu, ornekSatir = null) {
  const sel = document.getElementById(selectId);
  sel.innerHTML = '';
  if (bosOlsunMu) {
@@ -5144,7 +5291,12 @@
  basliklar.forEach((b, i) => {
  const opt = document.createElement('option');
  opt.value = String(i);
- opt.textContent = `${i + 1}. Sütun: ${b || '(Başlıksız)'}`;
+ const ornekHam = ornekSatir && ornekSatir[i] !== undefined ? String(ornekSatir[i]).trim() : '';
+ const ornekKisa = ornekHam.length > 26 ? (ornekHam.slice(0, 26) + '…') : ornekHam;
+ const basYazi = b || '(Başlıksız)';
+ opt.textContent = ornekKisa && ornekKisa !== basYazi
+ ? `${i + 1}. Sütun: ${basYazi} (${ornekKisa})`
+ : `${i + 1}. Sütun: ${basYazi}`;
  sel.appendChild(opt);
  });
  if (varsayilanIdx >= 0) sel.value = String(varsayilanIdx);
@@ -5153,6 +5305,7 @@
 
  let yuklenenExcelKitap = null;
  let yuklenenExcelDosyaAdi = '';
+ let aktifExcelSayfaAdi = '';
 
  function baskinIlTespitEt(satirlar, idxAdres, idxIlce) {
  const sayac = {};
@@ -5177,67 +5330,273 @@
  const adresVal = idxAdres >= 0 ? String(satir[idxAdres] || '').trim() : '';
  const adVal = idxAd >= 0 ? String(satir[idxAd] || '').trim() : '';
  const ilceVal = idxIlce >= 0 ? String(satir[idxIlce] || '').trim() : '';
- // Örn: "24 Nokta 35 Paket" veya "Toplam ..." satırlarını atla
  if (/^\d+\s*nokta\s*\d+\s*paket$/i.test(adresVal)) return true;
  if (!adVal && !ilceVal && /^(toplam|genel toplam|\d+\s*nokta)/i.test(adresVal)) return true;
  return false;
  }
 
- function excelSayfasiniYukle(sayfaAdi) {
+ function satirBaslikGibiMi(satir) {
+ if (!Array.isArray(satir)) return false;
+ const hucreler = satir.map(x => String(x || '').trim()).filter(Boolean);
+ if (hucreler.length === 0) return false;
+
+ const baslikAnahtarlar = [
+ 'adres', 'alıcı', 'alici', 'müşteri', 'musteri', 'ad soyad', 'adı soyadı', 'adi soyadi',
+ 'isim', 'telefon', 'cep', 'gsm', 'ilçe', 'ilce', 'mahalle', 'sokak', 'cadde',
+ 'paket', 'koli', 'desi', 'takip', 'barkod', 'kargo_kodu', 'gönderi', 'gonderi',
+ 'ürün', 'urun', 'tutar', 'tahsilat', 'not', 'açıklama', 'aciklama', 'şube', 'sube', 'varış', 'varis'
+ ];
+
+ let baslikPuan = 0;
+ let veriPuan = 0;
+
+ hucreler.forEach(h => {
+ const hl = h.toLocaleLowerCase('tr');
+ // Açıkça veri göstergeleri (uzun barkod, telefon, mahalle+sokak adresi, saf sayı)
+ if (telefonlariAyikla(h).length > 0) { veriPuan += 3; return; }
+ if (/^\d{7,}$/.test(h.replace(/[\s\-]/g, ''))) { veriPuan += 3; return; }
+ if (/^\d+(?:[.,]\d+)?$/.test(h)) { veriPuan += 1.5; return; }
+ if (/\b(mah\.?|mahallesi)\b/i.test(h) && (/\b(sk\.?|sok|sokak|cad|cd|no|daire|kat)\b/i.test(h) || h.length > 26)) {
+ veriPuan += 4;
+ return;
+ }
+ if (h.length <= 32 && baslikAnahtarlar.some(k => hl === k || hl.includes(k))) {
+ baslikPuan += 2;
+ }
+ });
+
+ return baslikPuan >= 2 && baslikPuan > veriPuan;
+ }
+
+ function sutunIcerikTahminEt(satirlar, basliklar, baslikVar) {
+ const sutunSayi = Math.max(
+ basliklar.length,
+ ...satirlar.slice(0, 20).map(s => (Array.isArray(s) ? s.length : 0))
+ );
+ const ornekler = satirlar.slice(0, 30);
+ const kullanilan = new Set();
+
+ const al = (idx) => {
+ if (idx >= 0 && !kullanilan.has(idx)) { kullanilan.add(idx); return idx; }
+ return -1;
+ };
+
+ const basliktanBul = (kelimeler, haricKelimeler = []) => {
+ if (!baslikVar) return -1;
+ for (let i = 0; i < basliklar.length; i++) {
+ if (kullanilan.has(i)) continue;
+ const b = String(basliklar[i] || '').toLocaleLowerCase('tr').trim();
+ if (!b) continue;
+ if (haricKelimeler.some(hk => b.includes(hk))) continue;
+ if (kelimeler.some(k => b.includes(k))) return al(i);
+ }
+ return -1;
+ };
+
+ const baslikTamBul = (liste) => {
+ if (!baslikVar) return -1;
+ for (let i = 0; i < basliklar.length; i++) {
+ if (kullanilan.has(i)) continue;
+ const b = String(basliklar[i] || '').toLocaleLowerCase('tr').trim();
+ if (liste.includes(b)) return al(i);
+ }
+ return -1;
+ };
+
+ // 1. Başlık varsa önce başlıklardan eşle (çakışma yasak!)
+ let idxAdres = basliktanBul(['varış adres', 'açık adres', 'teslimat adres', 'alıcı adres', 'adres']);
+ let idxTel = basliktanBul(['alıcıcep', 'alici cep', 'cep', 'telefon', 'tel', 'gsm', 'irtibat', 'iletişim', 'iletisim']);
+ let idxAd = basliktanBul(['alıcı adı', 'alici adi', 'alıcı', 'alici', 'müşteri', 'musteri', 'ad soyad', 'adı soyadı', 'isim', 'unvan'], ['adres', 'cep', 'tel', 'il', 'kod']);
+ let idxIl = baslikTamBul(['il', 'şehir', 'sehir', 'varış il', 'varis il', 'alıcı il']);
+ let idxIlce = basliktanBul(['varış ilçe', 'ilçe', 'ilce', 'semt']);
+ let idxMah = basliktanBul(['mahalle', 'mah'], ['adres']);
+ let idxSokak = basliktanBul(['sokak', 'cadde', 'bulvar'], ['adres']);
+ let idxKoli = basliktanBul(['toplam paket', 'koli', 'paket sayısı', 'paket adet', 'adet'], ['ürün', 'urun']);
+ let idxDesi = basliktanBul(['toplam desi', 'desi', 'ağırlık', 'agirlik', 'kg']);
+ let idxTakip = basliktanBul(['kargo_kodu', 'takip', 'barkod', 'gönderi no', 'gonderi no', 'irsaliye', 'sipariş no', 'siparis no', 'kod']);
+ let idxNot = basliktanBul(['paket ürünler', 'ürün', 'urun', 'not', 'açıklama', 'aciklama', 'tutar', 'tahsilat', 'içerik', 'icerik']);
+
+ // 2. Başlıksız Excel'de veya başlığı eşleşmeyen sütunlarda İÇERİK ANALİZİ ile otomatik bul!
+ const skorlar = Array.from({ length: sutunSayi }, (_, col) => {
+ const vals = ornekler.map(r => String((r && r[col]) || '').trim()).filter(Boolean);
+ const n = vals.length;
+ if (n === 0) return { col, n: 0, tel: 0, adres: 0, ad: 0, il: 0, ilce: 0, mah: 0, takip: 0, sayi: 0, ortSayi: 0, tamSayiOran: 0, ortUzunluk: 0 };
+
+ let telHit = 0, adresHit = 0, adHit = 0, ilHit = 0, ilceHit = 0, mahHit = 0, takipHit = 0, sayiHit = 0, tamSayiHit = 0;
+ let sayiToplam = 0, uzunlukToplam = 0;
+
+ vals.forEach(v => {
+ uzunlukToplam += v.length;
+ const a = asciiTr(v);
+ const temizNum = v.replace(/[\s.\-]/g, '');
+
+ if (telefonlariAyikla(v).length > 0 && v.length <= 32) {
+ telHit++;
+ return;
+ }
+ if (/^\d{8,22}$/.test(temizNum) || /^[A-Z]{2,5}\d{6,}$/i.test(temizNum)) {
+ takipHit++;
+ return;
+ }
+ if (/^\d+(?:[.,]\d+)?$/.test(v)) {
+ sayiHit++;
+ const f = parseFloat(v.replace(',', '.'));
+ if (Number.isFinite(f)) {
+ sayiToplam += f;
+ if (Number.isInteger(f)) tamSayiHit++;
+ }
+ return;
+ }
+ if (TR_ILLER_MAP[a]) { ilHit++; return; }
+ if (ILCE_TO_IL[a]) { ilceHit++; return; }
+
+ const adresBelirti = /\b(mah\.?|mahallesi|sk\.?|sok\.?|sokak|cad\.?|cd\.?|caddesi|blv\.?|bulvar|no[:.\s]|daire|kat[:.\s]|sitesi|apt\.?|apartman|blok|iç\s*kapı)\b/i.test(v);
+ if (adresBelirti && v.length >= 16) {
+ adresHit++;
+ } else if (/^[a-zA-ZçğıöşüÇĞİÖŞÜ\s'.\-]{3,42}$/.test(v)) {
+ const kelimeler = v.split(/\s+/).filter(Boolean);
+ if (/\b(mah\.?|mahallesi)\b/i.test(v) && kelimeler.length <= 4) {
+ mahHit++;
+ } else if (kelimeler.length >= 2 && kelimeler.length <= 5 && !/\b(teslim|kargo|paket|nakit|kart|evet|hayir|bekliyor)\b/i.test(a)) {
+ adHit++;
+ }
+ }
+ });
+
+ return {
+ col, n,
+ tel: telHit / n,
+ adres: (adresHit / n) * (uzunlukToplam / n >= 24 ? 1.25 : 1),
+ ad: adHit / n,
+ il: ilHit / n,
+ ilce: ilceHit / n,
+ mah: mahHit / n,
+ takip: takipHit / n,
+ sayi: sayiHit / n,
+ ortSayi: sayiHit > 0 ? (sayiToplam / sayiHit) : 0,
+ tamSayiOran: sayiHit > 0 ? (tamSayiHit / sayiHit) : 0,
+ ortUzunluk: uzunlukToplam / n
+ };
+ });
+
+ const enIyiSec = (skorFn, esik = 0.25) => {
+ let enIyi = -1, maxP = esik;
+ skorlar.forEach(s => {
+ if (kullanilan.has(s.col) || s.n === 0) return;
+ const p = skorFn(s);
+ if (p > maxP) { maxP = p; enIyi = s.col; }
+ });
+ return al(enIyi);
+ };
+
+ if (idxAdres < 0) idxAdres = enIyiSec(s => s.adres, 0.2);
+ if (idxTel < 0) idxTel = enIyiSec(s => s.tel, 0.2);
+ if (idxAd < 0) idxAd = enIyiSec(s => s.ad, 0.25);
+ if (idxIl < 0) idxIl = enIyiSec(s => s.il, 0.5);
+ if (idxIlce < 0) idxIlce = enIyiSec(s => s.ilce, 0.4);
+ if (idxMah < 0) idxMah = enIyiSec(s => s.mah, 0.45);
+ if (idxTakip < 0) idxTakip = enIyiSec(s => s.takip, 0.35);
+
+ // Kalan sayısal sütunlar varsa Koli (küçük tam sayı) ve Desi (daha büyük/ondalıklı) olarak eşle
+ if (idxKoli < 0 || idxDesi < 0) {
+ const sayisallar = skorlar
+ .filter(s => !kullanilan.has(s.col) && s.n > 0 && s.sayi >= 0.7 && s.ortSayi > 0 && s.ortSayi < 5000)
+ .sort((a, b) => a.ortSayi - b.ortSayi);
+ if (idxKoli < 0 && sayisallar.length > 0 && sayisallar[0].tamSayiOran >= 0.8 && sayisallar[0].ortSayi <= 30) {
+ idxKoli = al(sayisallar.shift().col);
+ }
+ if (idxDesi < 0 && sayisallar.length > 0) {
+ idxDesi = al(sayisallar.shift().col);
+ }
+ }
+
+ // Hâlâ adres seçilemediyse en uzun metin sütununu adres yap
+ if (idxAdres < 0) {
+ idxAdres = enIyiSec(s => s.ortUzunluk, 5);
+ if (idxAdres < 0) idxAdres = 0;
+ }
+
+ return { idxAdres, idxIl, idxIlce, idxMah, idxSokak, idxKoli, idxDesi, idxAd, idxTel, idxNot, idxTakip };
+ }
+
+ function excelSayfasiniYukle(sayfaAdi, zorlaBaslikVar = null) {
  if (!yuklenenExcelKitap) return;
+ aktifExcelSayfaAdi = sayfaAdi;
  const ws = yuklenenExcelKitap.Sheets[sayfaAdi];
  const tumSatirlar = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
  const doluSatirlar = tumSatirlar.filter(s => s.some(h => String(h).trim() !== ''));
 
- if (doluSatirlar.length < 2) {
- mesajGoster(`"${sayfaAdi}" sayfasında başlık dışında satır bulunamadı.`);
+ if (doluSatirlar.length < 1) {
+ mesajGoster(`"${sayfaAdi}" sayfasında veri bulunamadı.`);
  return;
  }
 
- excelBasliklari = doluSatirlar[0].map(x => String(x || '').trim());
- excelSatirlari = doluSatirlar.slice(1);
+ // Üstte tek hücreli rapor başlık bandı varsa (Örn: "Dağıtım Listesi") otomatik atla
+ let baslangicIdx = 0;
+ if (doluSatirlar.length >= 3) {
+ const r0Dolu = doluSatirlar[0].filter(h => String(h).trim() !== '').length;
+ const r1Dolu = doluSatirlar[1].filter(h => String(h).trim() !== '').length;
+ if (r0Dolu <= 2 && r1Dolu >= 4 && satirBaslikGibiMi(doluSatirlar[1])) {
+ baslangicIdx = 1;
+ }
+ }
 
- const idxAdres = sutunTahminEt(excelBasliklari, ['varış adres', 'açık adres', 'adres']);
- const idxIl = excelBasliklari.findIndex(b => {
- const k = String(b || '').toLocaleLowerCase('tr').trim();
- return ['il', 'şehir', 'sehir', 'varış il', 'varis il'].includes(k);
- });
- const idxIlce = sutunTahminEt(excelBasliklari, ['ilçe', 'ilce', 'semt']);
- const idxMah = sutunTahminEt(excelBasliklari, ['mahalle', 'mah']);
- const idxSokak = excelBasliklari.findIndex(b => {
- const k = String(b || '').toLocaleLowerCase('tr').trim();
- return (k.includes('sokak') || k.includes('cadde') || k.includes('bulvar')) && !k.includes('adres');
- });
- const idxKoli = sutunTahminEt(excelBasliklari, ['toplam paket', 'koli', 'paket sayısı', 'paket', 'adet']);
- const idxDesi = sutunTahminEt(excelBasliklari, ['toplam desi', 'desi', 'ağırlık']);
- const idxAd = sutunTahminEt(excelBasliklari, ['alıcı', 'alici', 'müşteri', 'musteri', 'ad soyad', 'isim', 'unvan']);
- const idxTel = sutunTahminEt(excelBasliklari, ['cep', 'tel', 'gsm', 'numara']);
- const idxNot = sutunTahminEt(excelBasliklari, ['paket ürünler', 'ürün', 'not', 'açıklama', 'aciklama', 'tutar', 'tahsilat']);
- const idxTakip = sutunTahminEt(excelBasliklari, ['kargo_kodu', 'takip', 'barkod', 'gönderi', 'gonderi', 'kod']);
+ const otomatikBaslikVar = (doluSatirlar.length - baslangicIdx >= 2) && satirBaslikGibiMi(doluSatirlar[baslangicIdx]);
+ const baslikVar = (zorlaBaslikVar !== null) ? !!zorlaBaslikVar : otomatikBaslikVar;
+
+ const tikEl = document.getElementById('excel-baslik-var-tik');
+ if (tikEl) tikEl.checked = baslikVar;
+
+ const maxSutun = Math.max(...doluSatirlar.slice(baslangicIdx, baslangicIdx + 20).map(s => s.length));
+ if (baslikVar) {
+ excelBasliklari = Array.from({ length: maxSutun }, (_, i) => String((doluSatirlar[baslangicIdx] && doluSatirlar[baslangicIdx][i]) || '').trim());
+ excelSatirlari = doluSatirlar.slice(baslangicIdx + 1);
+ } else {
+ excelBasliklari = Array.from({ length: maxSutun }, (_, i) => `Sütun ${i + 1}`);
+ excelSatirlari = doluSatirlar.slice(baslangicIdx);
+ }
+
+ const { idxAdres, idxIl, idxIlce, idxMah, idxSokak, idxKoli, idxDesi, idxAd, idxTel, idxNot, idxTakip } =
+ sutunIcerikTahminEt(excelSatirlari, excelBasliklari, baslikVar);
 
  const secAdres = idxAdres >= 0 ? idxAdres : 0;
- secenekleriDoldur('esle-adres', excelBasliklari, secAdres, false);
- secenekleriDoldur('esle-il', excelBasliklari, idxIl, true);
- secenekleriDoldur('esle-ilce', excelBasliklari, idxIlce, true);
- secenekleriDoldur('esle-mahalle', excelBasliklari, idxMah, true);
- secenekleriDoldur('esle-sokak', excelBasliklari, idxSokak, true);
- secenekleriDoldur('esle-koli', excelBasliklari, idxKoli, true);
- secenekleriDoldur('esle-desi', excelBasliklari, idxDesi, true);
- secenekleriDoldur('esle-ad', excelBasliklari, idxAd, true);
- secenekleriDoldur('esle-tel', excelBasliklari, idxTel, true);
- secenekleriDoldur('esle-not', excelBasliklari, idxNot, true);
- secenekleriDoldur('esle-takip', excelBasliklari, idxTakip, true);
-
- // Geçerli kargo satırı sayısı ve otomatik baskın il tespiti
  const gecerliSatirlar = excelSatirlari.filter(s => !araToplamSatiriMi(s, secAdres, idxAd, idxIlce));
+ const ornekSatir = gecerliSatirlar[0] || excelSatirlari[0] || [];
+
+ secenekleriDoldur('esle-adres', excelBasliklari, secAdres, false, ornekSatir);
+ secenekleriDoldur('esle-il', excelBasliklari, idxIl, true, ornekSatir);
+ secenekleriDoldur('esle-ilce', excelBasliklari, idxIlce, true, ornekSatir);
+ secenekleriDoldur('esle-mahalle', excelBasliklari, idxMah, true, ornekSatir);
+ secenekleriDoldur('esle-sokak', excelBasliklari, idxSokak, true, ornekSatir);
+ secenekleriDoldur('esle-koli', excelBasliklari, idxKoli, true, ornekSatir);
+ secenekleriDoldur('esle-desi', excelBasliklari, idxDesi, true, ornekSatir);
+ secenekleriDoldur('esle-ad', excelBasliklari, idxAd, true, ornekSatir);
+ secenekleriDoldur('esle-tel', excelBasliklari, idxTel, true, ornekSatir);
+ secenekleriDoldur('esle-not', excelBasliklari, idxNot, true, ornekSatir);
+ secenekleriDoldur('esle-takip', excelBasliklari, idxTakip, true, ornekSatir);
+
  const baskinIl = baskinIlTespitEt(gecerliSatirlar, secAdres, idxIlce);
  document.getElementById('excel-bolge').value = baskinIl || ayarlar.varsayilanBolge || 'Adana';
 
- const ilkOrnek = (gecerliSatirlar[0] || excelSatirlari[0]).slice(0, 5).filter(Boolean).join(' | ');
+ const tespitDurum = [
+ idxAd >= 0 ? '✅ İsim' : '⚠️ İsim yok',
+ idxTel >= 0 ? '✅ Telefon' : '⚠️ Tel yok',
+ idxAdres >= 0 ? '✅ Adres' : '⚠️ Adres'
+ ].join(' · ');
+ const ilkOrnek = ornekSatir.slice(0, 5).filter(Boolean).join(' | ');
  document.getElementById('excel-ozet').innerHTML =
- `<b>${esc(yuklenenExcelDosyaAdi)}</b> (${esc(sayfaAdi)}) — <b>${gecerliSatirlar.length} kargo</b> bulundu` +
- (baskinIl ? ` · 🎯 Tespit Edilen İl: <b>${esc(baskinIl)}</b>` : '') +
+ `<b>${esc(yuklenenExcelDosyaAdi)}</b> (${esc(sayfaAdi)}) — <b>${gecerliSatirlar.length} kargo</b>` +
+ (!baslikVar ? ' · <b>Başlıksız Excel algılandı</b>' : '') +
+ (baskinIl ? ` · 🎯 İl: <b>${esc(baskinIl)}</b>` : '') +
+ `<br><span style="font-weight:700;">Otomatik Eşleşme: ${tespitDurum}</span>` +
  `<br>İlk satır: ${esc(ilkOrnek)}`;
+ }
+
+ function excelBaslikModuDegisti() {
+ const tikEl = document.getElementById('excel-baslik-var-tik');
+ if (aktifExcelSayfaAdi && tikEl) {
+ excelSayfasiniYukle(aktifExcelSayfaAdi, tikEl.checked);
+ }
  }
 
  function excelSayfaDegisti() {
@@ -5368,16 +5727,28 @@
 
  const satir = islenecekSatirlar[i];
  let hamAdres = String(satir[idxAdres] || '').trim();
- let sutunIl = idxIl >= 0 ? String(satir[idxIl] || '').trim() : '';
- let ilce = idxIlce >= 0 ? String(satir[idxIlce] || '').trim() : '';
- let mahalle = idxMah >= 0 ? String(satir[idxMah] || '').trim() : '';
- let sutunSokak = idxSokak >= 0 ? String(satir[idxSokak] || '').trim() : '';
- let koli = idxKoli >= 0 ? String(satir[idxKoli] || '').trim() : '';
- let desi = idxDesi >= 0 ? String(satir[idxDesi] || '').trim() : '';
- let ad = idxAd >= 0 ? String(satir[idxAd] || '').trim() : '';
- let telefon = idxTel >= 0 ? String(satir[idxTel] || '').trim() : '';
- let not = idxNot >= 0 ? String(satir[idxNot] || '').trim() : '';
- const takipNo = idxTakip >= 0 ? String(satir[idxTakip] || '').trim() : '';
+ let sutunIl = (idxIl >= 0 && idxIl !== idxAdres) ? String(satir[idxIl] || '').trim() : '';
+ let ilce = (idxIlce >= 0 && idxIlce !== idxAdres) ? String(satir[idxIlce] || '').trim() : '';
+ let mahalle = (idxMah >= 0 && idxMah !== idxAdres) ? String(satir[idxMah] || '').trim() : '';
+ let sutunSokak = (idxSokak >= 0 && idxSokak !== idxAdres) ? String(satir[idxSokak] || '').trim() : '';
+ let koli = (idxKoli >= 0 && idxKoli !== idxAdres) ? String(satir[idxKoli] || '').trim() : '';
+ let desi = (idxDesi >= 0 && idxDesi !== idxAdres) ? String(satir[idxDesi] || '').trim() : '';
+ let ad = (idxAd >= 0 && idxAd !== idxAdres) ? String(satir[idxAd] || '').trim() : '';
+ let telefon = (idxTel >= 0 && idxTel !== idxAdres) ? String(satir[idxTel] || '').trim() : '';
+ let not = (idxNot >= 0 && idxNot !== idxAdres) ? String(satir[idxNot] || '').trim() : '';
+ const takipNo = (idxTakip >= 0 && idxTakip !== idxAdres) ? String(satir[idxTakip] || '').trim() : '';
+
+ // Telefon sütunu seçilmediyse bile satırdaki diğer hücrelerde 05xx numara varsa otomatik yakala
+ if (!telefon) {
+ for (let cIdx = 0; cIdx < satir.length; cIdx++) {
+ if (cIdx === idxTakip || cIdx === idxKoli || cIdx === idxDesi) continue;
+ const hucreVal = String(satir[cIdx] || '').trim();
+ if (hucreVal && hucreVal.length <= 36 && telefonlariAyikla(hucreVal).length > 0) {
+ telefon = hucreVal;
+ break;
+ }
+ }
+ }
 
  if (!hamAdres && !mahalle && !sutunSokak && !ad) continue;
 
@@ -6957,6 +7328,7 @@
  const sabitSecenekler = [
  ['yok', 'Sadece Sıra Numarası (En Sade)'],
  ['ad', 'Müşteri Adı'],
+ ['ad_mahalle', 'Müşteri - Mahalle'],
  ['mahalle', 'Mahalle Adı'],
  ['ilce', 'İlçe Adı'],
  ['ilce_mahalle', 'İlçe / Mahalle'],
