@@ -1,5 +1,5 @@
-// Kargo Rota v4.5 Service Worker — Çevrimdışı Koruma, Karo Limiti & Anlık Güncelleme
-const CACHE_VERSIYON = 'kargo-rota-v4.5';
+// Kargo Rota v4.6 Service Worker — Çevrimdışı Koruma, Karo Limiti & Anlık Güncelleme
+const CACHE_VERSIYON = 'kargo-rota-v4.6';
 const HARITA_CACHE = 'kargo-rota-tiles-v2';
 const MAX_HARITA_KARO = 450;
 
@@ -66,8 +66,7 @@ self.addEventListener('fetch', (event) => {
 
   const haritaKaroMu =
     url.hostname.includes('tile.openstreetmap.org') ||
-    url.hostname.includes('arcgisonline.com') ||
-    url.hostname.includes('basemaps.cartocdn.com');
+    url.hostname.includes('arcgisonline.com');
 
   if (haritaKaroMu) {
     event.respondWith(
